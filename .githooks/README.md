@@ -38,13 +38,14 @@ git config core.hooksPath   # .githooks 가 출력되면 적용된 것
 커밋 메시지 제목이 아래 형식인지 검사하고, 어긋나면 커밋을 중단한다.
 
 ```
-[<JIRA-KEY>] <type>: <subject>
+[#<이슈 번호>] <type>: <subject>
 
-예) [S15P21A403-15] docs: README 작성
+예) [#15] docs: README 작성
 ```
 
 - type: `feat` `fix` `docs` `style` `refactor` `test` `chore`
-- 이슈 키는 브랜치의 스토리 번호가 아니라 실제 수행한 작업(Task) 번호
+- 이슈 번호는 GitHub 이슈 번호다
+- 옛 Jira 형식(`[S15P21A403-15] docs: …`)도 통과시킨다. GitHub로 옮기기 전 브랜치를 이어 쓸 때를 위해서다
 - subject 가 50자를 넘으면 **경고만** 하고 커밋은 통과시킨다
 - `Merge` / `Revert` / `fixup!` / `squash!` 로 시작하는 메시지는 Git이 자동 생성하므로 검사하지 않는다
 
@@ -52,14 +53,14 @@ git config core.hooksPath   # .githooks 가 출력되면 적용된 것
 
 | 검사 | 동작 |
 | --- | --- |
-| 보호 브랜치(`master`, `develop-*`) 직접 커밋 | 중단 |
+| 보호 브랜치(`main`, `master`, `develop-*`) 직접 커밋 | 중단 |
 | 충돌 마커(`<<<<<<<`), 공백 오류 | 중단 |
 
 외부 의존성이 없어 즉시 끝난다.
 
 **린트/포맷 검사는 훅에서 하지 않는다.** 훅은 `--no-verify` 로 우회할 수 있어 게이트가 되지 못하고,
 매 커밋마다 비용을 치르면서 우회 습관을 만들어 정작 중요한 `commit-msg` 검사까지 함께 꺼지게 만든다.
-린트는 MR 파이프라인(CI)에서 강제하고, 로컬에서는 각자 IDE의 저장 시 포맷을 쓴다.
+린트는 CI에서 강제하고, 로컬에서는 각자 IDE의 저장 시 포맷을 쓴다.
 
 ## 우회
 
@@ -69,7 +70,7 @@ git config core.hooksPath   # .githooks 가 출력되면 적용된 것
 git commit --no-verify -m "..."
 ```
 
-다만 보호 브랜치는 원격에서도 직접 push가 막혀 있으므로, `--no-verify` 로 `master` 에 커밋해도 push 단계에서 거부된다.
+훅은 로컬에서만 돈다. `--no-verify` 로 `main` 에 커밋하면 push 단계에서 막아 준다는 보장이 없으므로, 보호 브랜치에는 쓰지 않는다.
 
 ## 해제
 
