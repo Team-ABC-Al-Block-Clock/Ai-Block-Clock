@@ -1,14 +1,42 @@
 # Git 브랜치 전략 및 협업 컨벤션
 
-> 팀: S15P21A403 · 저장소: `lab.ssafy.com/s15-blochain-sub1/S15P21A403`
-> Jira 이슈 키 접두사: `S15P21A403`
+> 저장소: GitHub `Team-ABC-Al-Block-Clock/Ai-Block-Clock` (2026-12-23부터. 그전은 GitLab)
+> 옛 Jira 이슈 키 접두사: `S15P21A403`
 
 본 문서는 팀의 Git 사용 규칙을 정의한다.
 
 - 브랜치 관리 기준을 통일해 충돌과 혼란을 줄인다
 - 코드 리뷰를 통해 품질을 보장하고 지식을 공유한다
 - 배포 가능한 상태의 코드를 항상 유지한다
-- Jira 이슈와 커밋·MR을 추적할 수 있게 한다
+- 이슈와 커밋·PR을 추적할 수 있게 한다
+
+---
+
+## 0. GitHub로 옮긴 뒤 (2026-12-23부터)
+
+저장소를 GitLab에서 GitHub로 옮기고 Jira를 닫으면서 아래처럼 바뀌었다. 1장부터는 GitLab과 Jira를 쓰던 때의 규칙이고, 서로 다르면 이 장을 따른다.
+
+| 항목 | 지금 | 옮기기 전 |
+| --- | --- | --- |
+| 이슈 | GitHub 이슈 | Jira 스토리·작업 |
+| 기준 브랜치 | `main` | `master`, `develop-*` |
+| 작업 브랜치 | 최신 `main`에서 `type/#이슈번호-영문-설명` | `develop-*`에서 `feat/{내용}` |
+| 커밋 | `[#이슈번호] type: subject` | `[S15P21A403-번호] type: subject` |
+| 반영 | `main`으로 PR | `develop-*`로 MR |
+| 이슈 연결 | PR 본문에 `Refs #번호`. 이슈를 끝내는 PR은 `closed #번호` | Jira 이슈 키 |
+
+```bash
+git fetch origin
+git switch -c 'feat/#15-signup' --no-track origin/main
+git commit -m "[#15] feat: 이메일 회원가입 화면 구현"
+git push -u origin 'feat/#15-signup'
+```
+
+- 브랜치 이름의 `#`은 셸에서 주석으로 읽힐 수 있으므로 따옴표로 감싼다
+- type 종류와 subject 규칙은 3장과 같다
+- `main`에는 직접 커밋하지 않는다. `pre-commit` 훅이 막는다
+- PR 본문은 `.github/pull_request_template.md`가 자동으로 채워지며, 섹션을 지우지 않고 값만 적는다
+- 이미 있는 `[S15P21A403-번호]` 커밋은 고치지 않는다. 옮기기 전 브랜치를 이어 쓸 때는 옛 형식도 훅을 통과한다
 
 ---
 

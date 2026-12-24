@@ -2,14 +2,14 @@
 #
 # pre-commit — 커밋 전 검사.
 #
-#   1. 보호 브랜치(master, develop-*)에 직접 커밋하는 것을 막는다.
+#   1. 보호 브랜치(main, master, develop-*)에 직접 커밋하는 것을 막는다.
 #   2. 스테이징된 내용에 충돌 마커·공백 오류가 있는지 본다.
 #
 # 린트/포맷 검사는 여기서 하지 않는다. 훅은 우회할 수 있어 게이트가 되지 못하고,
 # 매 커밋마다 비용을 치르면서 --no-verify 습관을 만들어 commit-msg 검사까지
 # 무력화시킨다. 린트는 CI 파이프라인에서 강제한다.
 #
-# 규칙은 git-workflow.md 1.4 보호 규칙 을 따른다.
+# 규칙은 git-workflow.md 0. GitHub 로 옮긴 뒤 와 1.4 보호 규칙 을 따른다.
 
 FAILED=0
 
@@ -19,17 +19,16 @@ FAILED=0
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
 
 case "$BRANCH" in
-	master|develop-*)
+	main|master|develop-*)
 		cat >&2 <<ERR
 
   ✖ '${BRANCH}' 는 보호 브랜치입니다. 직접 커밋할 수 없습니다.
 
-    작업 브랜치를 만들어 커밋한 뒤 MR로 반영하세요.
+    작업 브랜치를 만들어 커밋한 뒤 PR로 반영하세요.
 
-      git switch -c feat/작업-내용
+      git switch -c 'feat/#15-signup'
 
-    긴급히 우회해야 한다면 --no-verify 를 쓸 수 있지만,
-    보호 브랜치는 원격에서도 직접 push가 막혀 있습니다.
+    긴급히 우회해야 한다면 --no-verify 를 쓸 수 있습니다.
 
 ERR
 		exit 1
