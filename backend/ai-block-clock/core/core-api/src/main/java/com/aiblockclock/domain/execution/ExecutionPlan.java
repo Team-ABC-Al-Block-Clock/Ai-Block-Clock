@@ -1,7 +1,5 @@
 package com.aiblockclock.domain.execution;
 
-import com.aiblockclock.enums.node.AiModel;
-
 import java.util.List;
 
 public record ExecutionPlan(List<PlannedNode> nodes, List<PlannedEdge> edges) {
@@ -16,9 +14,5 @@ public record ExecutionPlan(List<PlannedNode> nodes, List<PlannedEdge> edges) {
 
     public int promptCount() {
         return prompts().size();
-    }
-
-    public AiModel model() {
-        return prompts().get(0).model();
     }
 }

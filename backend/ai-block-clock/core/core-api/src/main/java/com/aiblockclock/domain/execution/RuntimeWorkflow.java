@@ -15,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 // 엔진 계약 v2.0 의 워크플로우 JSON 이다. 노드마다 내는 형식(output)을 밝혀야 하고, 판매자가 노드에 저장한 형식을 그대로 싣는다.
 // 판매자 테스트 실행도 같은 자리를 거친다 — json 은 엔진이 검사하고 교정하므로 토큰이 더 들어, 글로 재면 원가가 낮게 잡힌다.
+// 모델은 노드마다 싣는다. 판매자가 고른 모델로 돌아야 결과 · 원가 · 실패 책임이 그 노드의 것이 된다 (계약 v2.5 5.2).
 // 단가 · 원가는 싣지 않는다. 엔진은 돈을 모르고 받을 값은 우리가 매긴다 (계약 8.2).
 public record RuntimeWorkflow(String json, Map<String, List<RefFile>> refFiles) {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -29,7 +30,6 @@ public record RuntimeWorkflow(String json, Map<String, List<RefFile>> refFiles) 
         return new RuntimeWorkflow(MAPPER.writeValueAsString(Map.of(
                 "id", workflow.getId().value().toString(),
                 "name", workflow.getName(),
-                "model", plan.model().key(),
                 "nodes", nodesOf(plan.nodes(), refFiles),
                 "edges", edgesOf(plan.edges()),
                 "output", Map.of("title", workflow.getName()))), refFiles);
@@ -42,7 +42,6 @@ public record RuntimeWorkflow(String json, Map<String, List<RefFile>> refFiles) 
         return new RuntimeWorkflow(MAPPER.writeValueAsString(Map.of(
                 "id", id,
                 "name", prompt.name(),
-                "model", prompt.model().key(),
                 "nodes", List.of(step(prompt.stepId(), prompt, refFiles)),
                 "edges", List.of(),
                 "output", Map.of("title", prompt.name()))), refFiles);
@@ -59,6 +58,7 @@ public record RuntimeWorkflow(String json, Map<String, List<RefFile>> refFiles) 
         node.put("type", "llm");
         node.put("name", prompt.name());
         node.put("owner_id", Long.toString(prompt.owner().value()));
+        node.put("model", prompt.model().key());
         node.put("prompt", prompt.prompt().value());
         node.put("output", outputOf(prompt.output()));
         if (!sent.isEmpty()) {

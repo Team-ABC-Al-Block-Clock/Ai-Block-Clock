@@ -106,7 +106,7 @@ describe('toWorkflowGraph — 분기·입출력', () => {
     const graph = toWorkflowGraph(
       nodes.map((item) =>
         item.id === 'a'
-          ? { ...item, sourceId: '', prompt: '분류', model: 'CLAUDE_OPUS_4_8', output }
+          ? { ...item, sourceId: '', prompt: '분류', model: 'GEMINI_3_5_FLASH_LITE', output }
           : item,
       ),
       edges,
@@ -114,7 +114,7 @@ describe('toWorkflowGraph — 분기·입출력', () => {
     const sourceKey = Object.entries(graph!.nodeIdByKey).find(([, id]) => id === 'a')![0]
 
     expect(graph!.nodes.find((item) => item.nodeKey === sourceKey)).toMatchObject({
-      model: 'GEMINI_2_5_PRO',
+      model: 'GEMINI_3_5_FLASH_LITE',
       output,
     })
     expect(graph!.nodes.find((item) => item.controlType === 'BRANCH')?.condition).toEqual({
@@ -219,16 +219,16 @@ describe('toWorkflowGraph — 분기·입출력', () => {
 })
 
 describe('toWorkflowGraph', () => {
-  it('새로 만들 노드는 어떤 모델을 골라도 기본 모델로 싣는다', () => {
+  it('새로 만들 노드는 저마다 고른 모델로 싣는다', () => {
     const graph = toWorkflowGraph(
       [
-        node('a', { sourceId: '', nodeType: 'LLM', prompt: 'p', model: 'GPT_5_5' }),
-        node('b', { sourceId: '', nodeType: 'LLM', prompt: 'p', model: 'GEMINI_2_5_FLASH' }),
+        node('a', { sourceId: '', nodeType: 'LLM', prompt: 'p', model: 'GEMINI_3_5_FLASH_LITE' }),
+        node('b', { sourceId: '', nodeType: 'LLM', prompt: 'p', model: 'GEMINI_3_8_FLASH' }),
       ],
       [link('a', 'b')],
     )
 
-    expect(graph?.nodes.map((n) => n.model)).toEqual(['GEMINI_2_5_PRO', 'GEMINI_2_5_PRO'])
+    expect(graph?.nodes.map((n) => n.model)).toEqual(['GEMINI_3_5_FLASH_LITE', 'GEMINI_3_8_FLASH'])
   })
 
   it('선을 따라간 순서로 키를 매긴다', () => {

@@ -2,10 +2,11 @@ import { http } from 'msw'
 
 import { API_BASE_URL } from '@/api/client'
 import {
+  DEFAULT_AI_MODEL,
   NODE_NAME_MAX,
   REF_FILE_LIMITS,
   TEXT_OUTPUT,
-  type ServerModel,
+  type AiModel,
   type NodeDetail,
   type NodeOutput,
   type NodeSaveBody,
@@ -54,8 +55,6 @@ function writeCreated(all: Record<string, NodeDetail>) {
   }
 }
 
-const DEFAULT_MODEL: ServerModel = 'GEMINI_2_5_FLASH'
-
 /**
  * 저장하며 만드는 기본 노드. 서버는 프롬프트와 모델로 원가를 매긴다 —
  * mock 은 글자 수로 흉내만 낸다.
@@ -63,7 +62,7 @@ const DEFAULT_MODEL: ServerModel = 'GEMINI_2_5_FLASH'
 export function createLlmNode(placement: {
   name?: string
   prompt?: string
-  model?: ServerModel
+  model?: AiModel
   output?: NodeOutput
 }): string {
   const all = readCreated()
@@ -72,7 +71,7 @@ export function createLlmNode(placement: {
     nodeId: `node_new_${Date.now().toString(36)}_${Object.keys(all).length + 1}`,
     name: placement.name?.trim() || '이름 없는 노드',
     prompt: placement.prompt?.trim() ?? '',
-    model: placement.model ?? DEFAULT_MODEL,
+    model: placement.model ?? DEFAULT_AI_MODEL,
     output: placement.output ?? TEXT_OUTPUT,
     baseCost: String(Math.max(1, Math.ceil((placement.prompt?.length ?? 0) / 40))),
     currency: 'ABC',
@@ -109,7 +108,7 @@ export const nodeHandlers = [
     if (!node) return fail(404, 'NODE_001', '노드를 찾을 수 없습니다.')
 
     const body = (await info.request.json()) as Omit<NodeSaveBody, 'model'> & {
-      model?: ServerModel
+      model?: AiModel
     }
     const violations: Record<string, string> = {}
     if (typeof body?.name !== 'string' || !body.name.trim() || body.name.length > NODE_NAME_MAX)
@@ -123,7 +122,7 @@ export const nodeHandlers = [
       ...node,
       name: body.name.trim(),
       prompt: body.prompt.trim(),
-      model: body.model ?? DEFAULT_MODEL,
+      model: body.model ?? DEFAULT_AI_MODEL,
       // 서버처럼 빠지면 글로 되돌린다.
       output: body.output ?? TEXT_OUTPUT,
       // 원가는 프롬프트와 모델로 다시 매겨진다.

@@ -11,7 +11,7 @@ export const NODE_DETAILS: NodeDetail[] = [
     nodeId: 'node_001',
     name: '파일 수집',
     prompt: '올린 엑셀·CSV 를 표로 읽어 준다.',
-    model: 'GEMINI_2_5_FLASH',
+    model: 'GEMINI_3_8_FLASH',
     output: { kind: 'TEXT', example: null },
     baseCost: '4',
     currency: 'ABC',
@@ -21,7 +21,7 @@ export const NODE_DETAILS: NodeDetail[] = [
     nodeId: 'node_002',
     name: '내용 분석',
     prompt: '문서를 읽고 주제와 핵심 문장을 뽑는다.',
-    model: 'GEMINI_2_5_FLASH',
+    model: 'GEMINI_3_8_FLASH',
     // 분기 조건이 읽을 수 있는 노드. 필드 목록이 예시에서 나오는지 여기서 본다.
     output: {
       kind: 'JSON',
@@ -40,7 +40,7 @@ export const NODE_DETAILS: NodeDetail[] = [
     name: '요약 생성',
     prompt: '분석 결과를 세 줄로 줄인다.',
     // 기본값이 아닌 모델을 하나 섞는다 — 저장본을 다시 열 때 고른 값이 서는지 여기서 드러난다.
-    model: 'GEMINI_2_5_PRO',
+    model: 'GEMINI_3_5_FLASH_LITE',
     output: { kind: 'TEXT', example: null },
     baseCost: '15',
     currency: 'ABC',

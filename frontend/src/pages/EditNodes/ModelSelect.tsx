@@ -25,10 +25,9 @@ export default function ModelSelect({
   const boxRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
-  // 목록이 길어 고른 모델이 아래에 있으면 열었을 때 보이지 않는다.
+  // 칸이 패널 아래쪽에 있으면 목록이 잘려 다른 모델이 있는지 모른다. 연 목록이 다 보이게 패널을 민다.
   useEffect(() => {
-    if (open)
-      listRef.current?.querySelector('[data-selected]')?.scrollIntoView?.({ block: 'nearest' })
+    if (open) listRef.current?.scrollIntoView?.({ block: 'nearest' })
   }, [open])
 
   // 바깥을 누르거나 Esc 로 닫는다. 열어 둔 채 다른 곳을 눌렀을 때 남아 있으면 길을 잃는다.
@@ -101,7 +100,6 @@ export default function ModelSelect({
               type="button"
               role="option"
               aria-selected={item.value === value}
-              data-selected={item.value === value || undefined}
               onClick={() => {
                 onChange(item.value)
                 setOpen(false)

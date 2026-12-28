@@ -69,6 +69,17 @@ class AgentVersionMetadataTest {
         assertThat(first.hash()).isNotEqualTo(second.hash());
     }
 
+    // 체인에 이미 적은 해시다. 옛 모델 상수의 이름을 바꾸거나 지우면 등록한 에이전트가 모두 위변조로 보인다.
+    @Test
+    void 옛_모델로_등록한_버전은_등록할_때와_같은_해시다() {
+        VersionNode registered = new VersionNode(NodeKey.of("n1"), UserId.of(1L),
+                new NodeSpec("요약 노드", NodeType.LLM, AiModel.GEMINI_2_5_PRO, AbcAmount.of(new BigDecimal("3")),
+                        TEXT_OUTPUT), Prompt.of("요약해 줘"), List.of());
+
+        assertThat(metadata(List.of(registered)).hash())
+                .isEqualTo("0x0802aae85471b7a094a1c4938f5bb24b6149d845eed6564ced12cd7bb530df2c");
+    }
+
     @Test
     void 참고_파일이_바뀌면_해시가_달라진다() {
         VersionNode withFile = new VersionNode(NodeKey.of("n1"), UserId.of(1L), spec(), Prompt.of("요약해 줘"),

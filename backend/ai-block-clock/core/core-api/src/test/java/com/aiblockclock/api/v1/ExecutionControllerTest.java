@@ -205,7 +205,8 @@ class ExecutionControllerTest {
         JsonNode workflow = submitOf(start()).get("workflow");
 
         assertThat(workflow.isObject()).isTrue();
-        assertThat(workflow.get("model").asString()).isEqualTo("gemini-2.5-flash");
+        assertThat(workflow.get("nodes")).extracting(node -> node.get("model").asString())
+                .containsOnly("gemini-3.8-flash");
         assertThat(workflow.get("nodes")).extracting(node -> node.get("type").asString()).containsOnly("llm");
         assertThat(workflow.get("nodes")).extracting(node -> node.get("prompt").asString())
                 .containsExactly("점수를 비교한다", "가정통신문을 쓴다");

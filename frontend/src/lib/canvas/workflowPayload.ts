@@ -17,7 +17,7 @@ const DEFAULT_RESULT: { shape: ResultShape; format: ResultFormat } = {
   shape: 'DOCUMENT',
   format: 'PDF',
 }
-import { serverModel, type AiModel, type NodeOutput } from '@/api/nodes'
+import type { AiModel, NodeOutput } from '@/api/nodes'
 import { controlKindName } from '@/lib/format'
 import {
   NODE_SIZE,
@@ -96,7 +96,7 @@ export function toWorkflowGraph(
         nodeType: 'LLM',
         name: node.name,
         prompt: node.prompt ?? '',
-        ...(node.model ? { model: serverModel(node.model) } : {}),
+        ...(node.model ? { model: node.model } : {}),
         ...(node.output ? { output: node.output } : {}),
       })
       continue

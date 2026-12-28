@@ -307,6 +307,15 @@ def execute(
         emit("run.failed", {"run_id": run_id, "error": result["error"]})
         return result
 
+    llms = {wf.get("model"): llm}
+
+    def llm_for(node: dict) -> LLM:
+        """노드가 고른 모델의 어댑터. 고르지 않았으면 워크플로우 모델, 그것도 없으면 서버 기본 모델이다."""
+        model = node.get("model") or wf.get("model")
+        if model not in llms:
+            llms[model] = LLM(mock=mock, model=model)
+        return llms[model]
+
     try:
         # 사용자 파일 — 표 · 글은 본문, PDF · 사진은 첨부. 모든 LLM 노드에 간다(계약 §7.1). 위반은 consumer
         user_text, user_attachments, user_chars = load_files(user_files, title="올린 파일")
@@ -473,12 +482,12 @@ def execute(
         try:
             if example:
                 nr = node_runner.run_llm_node(
-                    llm, run_id=run_id, node_id=node_id, example=example,
+                    llm_for(node), run_id=run_id, node_id=node_id, example=example,
                     system=system, message=message,
                     mock_overrides=overrides_for(node_id, mock_overrides),
                     attachments=attachments or None)
             else:
-                nr = node_runner.run_text_node(llm, run_id=run_id, node_id=node_id,
+                nr = node_runner.run_text_node(llm_for(node), run_id=run_id, node_id=node_id,
                                                system=system, message=message,
                                                attachments=attachments or None)
         except Exception as e:                      # 모델 API 오류 · 타임아웃 · 429
