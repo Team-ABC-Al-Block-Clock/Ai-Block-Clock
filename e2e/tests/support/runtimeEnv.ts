@@ -14,6 +14,9 @@ import { privateKeyToAccount } from 'viem/accounts'
  */
 export const RUNTIME_ENABLED = process.env.E2E_RUNTIME === '1'
 
+/** 실제 모델을 부르는 시나리오(`tests/runtime/realModel.spec.ts`)를 켠다. 그 밖의 시나리오는 이 값과 상관없이 mock 이다. */
+export const REAL_MODEL = process.env.E2E_REAL_MODEL === '1'
+
 /**
  * 이미 떠 있는 테스트용 RabbitMQ. 새로 띄우지 않는다.
  * 브로커 장애는 이 컨테이너를 잠깐 멈췄다(docker pause) 되살려(docker unpause) 만든다 — 지우거나 다시 만들지 않는다.

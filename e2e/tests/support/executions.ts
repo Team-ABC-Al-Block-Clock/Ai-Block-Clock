@@ -73,6 +73,7 @@ export async function progressOf(api: Api, executionId: string): Promise<Executi
 
 export interface ExecutionEvidence {
   execution: { status: string; runId: string | null; mock: boolean }
+  steps: { stepId: string; status: string; model: string | null; costUsd: string | number | null }[]
   failure: { failureCode: string | null; fault: string; affectsSuccessRate: boolean } | null
   ledger: { eventType: string; [key: string]: unknown }[]
   runRecord: {

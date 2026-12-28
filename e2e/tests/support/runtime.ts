@@ -9,6 +9,7 @@ import { BROKER, FILE_STORE_ROOT, RESULTS_ROOT, RUNTIME, RUNTIME_URL, VOLUMES } 
  * 런타임이 내려간 동안의 접수, 실행 도중 죽었다 다시 뜨는 경우를 시나리오가 만들어야 해서다.
  *
  * 띄울 때는 실제 모델을 부를 수 없게 키를 비운다. 화면이 mock 을 보내지 않더라도 모델 호출 전에 실패한다.
+ * 실제 모델을 부르는 시나리오만 `realModel` 로 띄우고, 그때는 런타임의 설정 파일에 있는 키를 쓴다.
  */
 const LAUNCHER = join(import.meta.dirname, 'runtime_launcher.py')
 
@@ -33,7 +34,7 @@ export async function runtimeHealth(): Promise<RuntimeHealth | null> {
 export const runtimeLog = () => currentLog
 
 /** 런타임을 띄우고, 브로커에 붙어 SubmitRun 을 받기 시작할 때까지 기다린다. 이미 떠 있으면 그대로 둔다. */
-export async function startRuntime() {
+export async function startRuntime({ realModel = false } = {}) {
   if ((await runtimeHealth())?.broker === 'connected') return
 
   mkdirSync(FILE_STORE_ROOT, { recursive: true })
@@ -54,8 +55,7 @@ export async function startRuntime() {
       RABBITMQ_PASSWORD: BROKER.password,
       FILE_STORE_ROOT,
       RESULTS_ROOT,
-      LLM_API_KEY: '',
-      GEMINI_API_KEY: '',
+      ...(realModel ? {} : { LLM_API_KEY: '', GEMINI_API_KEY: '' }),
       ABC_SERVICE_TOKEN: '',
       E2E_MOCK_DELAY_SECONDS: String(RUNTIME.mockDelaySeconds),
       E2E_RUNTIME_HOST: RUNTIME.host,
