@@ -121,7 +121,7 @@
 | | 지금 | v2.0 | 상태 |
 | --- | --- | --- | --- |
 | 원가 | `ExecutionUsage` 가 `nodes[].cost_abc` 만 더한다 | `cost_abc` 를 보내지 않고 `cost_usd` 만 준다. 그대로면 사용액 0 → 성공한 실행도 전액 환불 | **MR !118** — 성공한 노드마다 BE 단가로 청구 |
-| 모델 | 노드에 저장한 모델을 최상위 `model` 로 싣는다 | 실행 한 건에 모델 하나. 비우면 배포 기본값 `gemini-2.5-pro` | **MR !126** |
+| 모델 | 노드에 저장한 모델을 최상위 `model` 로 싣는다 | 실행 한 건에 모델 하나. 비우면 배포 기본값 `gemini-2.5-pro` | **MR !126**. 계약 v2.5(12-28)부터 노드마다 `model` 을 싣는다 |
 | 폴링 기한 | `노드 수 × 40초 + 60초` | `노드 수 × 60초 + 60초` | **MR !118** |
 | 노드 `output` | 옛 필드 `output_schema_id` 에 위치 상수 | `output {kind, sample}` 필수(v2.1 은 `{kind, example}`), 별칭은 한 버전만 | **MR !118** 이 `{kind: "text"}` 를 싣는다. 저장값 전달은 !131 · 2장 |
 | 최상위 `output.schema_id` | `common.document@1` 고정 | 없어졌다. `{template_id, title}` | **MR !118** |

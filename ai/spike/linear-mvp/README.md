@@ -24,19 +24,19 @@ Python 3.11과 [uv](https://docs.astral.sh/uv/)가 필요하다.
 ```bash
 cd ai/spike/linear-mvp
 uv sync
-cp .env.example .env      # LLM_API_KEY(GMS 팀 키)를 채운다
+cp .env.example .env      # LLM_API_KEY(Google AI Studio 키)를 채운다
 ```
 
 `.env`
 
 ```
-LLM_API_KEY=GMS 팀 키
-LLM_BASE_URL=https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com   # 비우면 Google 직접 호출
-LLM_MODEL=gemini-2.5-pro
+LLM_API_KEY=Google AI Studio 키
+LLM_BASE_URL=               # 프록시를 거칠 때만 준다. 비우면 Google 직접 호출
+LLM_MODEL=gemini-3.8-flash  # 워크플로우가 모델을 정하지 않았을 때 쓴다
 ABC_SERVICE_TOKEN=          # 비우면 API 인증 검사를 건너뛴다
 ```
 
-LLM 호출은 SSAFY **GMS**(Gen AI Management System)를 경유한다. GMS는 Gemini 원본 API를 그대로 프록시하므로 SDK에 base URL만 바꿔 끼운 것이다. 팀 키와 크레딧을 쓰니 반복 실행은 `--mock`으로 한다. 구 변수명 `GEMINI_API_KEY` · `GEMINI_MODEL`도 당분간 읽힌다.
+Google Gemini API를 직접 부른다. 무료 키는 하루 호출 수가 적으니 반복 실행은 `--mock`으로 한다. 무료 키로 보낸 내용은 Google 제품 개선에 쓰일 수 있어 지어낸 자료만 보낸다. 구 변수명 `GEMINI_API_KEY` · `GEMINI_MODEL`도 당분간 읽힌다.
 
 ### PyCharm에서 열 때
 
@@ -121,7 +121,7 @@ curl -o report.pdf http://localhost:8000/v1/runs/<run_id>/pdf
 
 ```
 src/excel_to_text.py   엑셀·CSV → 요약 한 줄 + 마크다운 표 (100행 상한)
-src/llm.py             Gemini 어댑터. 타임아웃 60초, 429/503 시 10초 대기 후 2회 재시도, mock 모드
+src/llm.py             Gemini 어댑터. 타임아웃 120초, 429 · 5xx 는 늘려 가며 4회까지 재시도(첫 호출부터 60초 안), mock 모드
 src/runner.py          워크플로우 순차 실행. 진행 상태를 state dict 에 실시간 기록
 src/pdf.py             마크다운 → HTML → PDF. 한글 폰트 임베딩
 src/api.py             FastAPI. 조회 · 검증 · 서식 변환 (실행 접수는 src/broker.py · src/messaging.py)

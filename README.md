@@ -81,7 +81,7 @@ AI 작업 블록을 만들어 파는 사람과, 그 블록을 이어 붙여 일�
 | --- | --- |
 | Frontend | React 19 · Vite 8 · TypeScript 6 · React Router 7 · TanStack Query 5 · Zustand 5 · Tailwind CSS 4 · wagmi 2 · viem 2 · MSW · Vitest (Node 24) |
 | Backend | Java 25 · Spring Boot 4.1 · Spring Security · Spring Session JDBC · Spring Data JPA · Flyway · MySQL 8.4 (로컬은 H2) · web3j 6 · springdoc-openapi |
-| AI Runtime | Python 3.11 · uv · FastAPI · google-genai (SSAFY GMS 경유 Gemini 2.5 Pro) · Jinja2 · xhtml2pdf |
+| AI Runtime | Python 3.11 · uv · FastAPI · google-genai (Gemini 3.8 Flash · 3.5 Flash-Lite) · Jinja2 · xhtml2pdf |
 | Recommend | Python 3.12 · FastAPI · sentence-transformers (`jhgan/ko-sroberta-multitask` 파인튜닝, 로컬은 사전학습 모델) |
 | Blockchain | SSAFY 체인(chain id 31221) · abcToken (ERC-1400, 토큰증권 API) · 에이전트 등기부 토큰 |
 | Infra | GitLab CI · Docker Compose · Nginx · EC2 |
@@ -146,7 +146,7 @@ npm run dev                  # http://localhost:5173, /api 는 :8080 으로 넘�
 ```bash
 cd ai/spike/linear-mvp
 uv sync
-cp .env.example .env         # LLM_API_KEY (GMS 팀 키) 를 채운다
+cp .env.example .env         # LLM_API_KEY (Google AI Studio 키) 를 채운다
 uv run uvicorn src.api:app --host 0.0.0.0 --port 8000
 ```
 

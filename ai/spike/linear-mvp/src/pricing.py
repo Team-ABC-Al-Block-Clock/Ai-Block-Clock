@@ -2,6 +2,8 @@
 
     cost_usd = (입력 토큰 × 입력 단가 + 출력 토큰 × 출력 단가) / 1,000,000
 
+출력 토큰에는 사고(thinking) 토큰이 들어 있다(`src/llm._output_tokens`). 무료 키로 불러도 공시 단가로 센다.
+
 **Runtime 은 ABC 를 모른다.** ABC 환산율 · Base Cost · 프리미엄 · 단가 · 정산은 전부 백엔드다.
 여기서는 토큰을 USD 로 바꾸고, 노드별 값을 에이전트(판매자)별 · 전체로 합산하는 것까지만 한다.
 **교정 재요청분 토큰도 포함한다** — 노드 실행기가 시도별 토큰을 누적해 넘기므로 합계만 받는다.
@@ -18,10 +20,10 @@ from typing import Any
 
 # 모델별 공시 단가(USD / 1M tokens). 모델을 늘리면 여기에 추가한다.
 MODEL_PRICES: dict[str, tuple[float, float]] = {
-    "gemini-2.5-flash": (0.30, 2.50),
-    "gemini-2.5-pro": (1.25, 10.00),       # 09-26 기본 모델. 공시 단가 (≤200k 토큰 구간)
+    "gemini-3.8-flash": (1.50, 7.50),       # 기본 모델. 2027-01-01 부터의 단가(2026-12 까지는 절반)
+    "gemini-3.5-flash-lite": (0.30, 2.50),
 }
-DEFAULT_PRICE = MODEL_PRICES["gemini-2.5-pro"]
+DEFAULT_PRICE = MODEL_PRICES["gemini-3.8-flash"]
 USD_DECIMALS = 6                       # 노드 1회가 0.001 USD 대라 소수 6자리는 있어야 한다
 
 

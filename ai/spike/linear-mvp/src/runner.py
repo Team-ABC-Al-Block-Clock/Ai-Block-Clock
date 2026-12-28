@@ -184,7 +184,7 @@ def build_input_message(sections: list[tuple[str, object]], comment: str) -> str
     return message
 
 
-def input_sections(graph, sources: list[tuple[str, str | None]], received: object,
+def input_sections(graph, sources: list[tuple[str, str | None]], payloads: dict[str, object],
                    input_payload: dict | None, user_input: str) -> list[tuple[str, object]]:
     """`fan_in_sources` 결과를 절 제목이 달린 목록으로. 진입 노드는 사용자 입력이 절 하나다.
 
@@ -192,14 +192,10 @@ def input_sections(graph, sources: list[tuple[str, str | None]], received: objec
     """
     if not sources:
         return [("사용자 입력", input_payload if input_payload is not None else user_input)]
-    if len(sources) == 1 and sources[0][1] is None:
-        return [(_source_label(graph, sources[0][0]), received)]
-    out = []
-    for src, port in sources:
-        key = port or src
-        body = received.get(key) if isinstance(received, dict) else received
-        out.append((f"{key} — {_source_label(graph, src)}", body))
-    return out
+    if len(sources) == 1:
+        src = sources[0][0]
+        return [(_source_label(graph, src), payloads[src])]
+    return [(f"{port or src} — {_source_label(graph, src)}", payloads[src]) for src, port in sources]
 
 
 def _source_label(graph, node_id: str) -> str:
@@ -310,6 +306,15 @@ def execute(
         _save(out_dir, result)
         emit("run.failed", {"run_id": run_id, "error": result["error"]})
         return result
+
+    llms = {wf.get("model"): llm}
+
+    def llm_for(node: dict) -> LLM:
+        """노드가 고른 모델의 어댑터. 고르지 않았으면 워크플로우 모델, 그것도 없으면 서버 기본 모델이다."""
+        model = node.get("model") or wf.get("model")
+        if model not in llms:
+            llms[model] = LLM(mock=mock, model=model)
+        return llms[model]
 
     try:
         # 사용자 파일 — 표 · 글은 본문, PDF · 사진은 첨부. 모든 LLM 노드에 간다(계약 §7.1). 위반은 consumer
@@ -447,7 +452,7 @@ def execute(
                             f"프롬프트가 요구하는 값이 없습니다: {e}", fault="supplier", index=index)
         else:
             message = build_input_message(
-                input_sections(graph, sources, received, input_payload, user_input), comment)
+                input_sections(graph, sources, payloads, input_payload, user_input), comment)
         # 사용자가 올린 파일 — 모든 LLM 노드가 본다(계약 §7.1). 표 · 글은 본문, PDF · 사진은 첨부
         attachments: list = list(user_attachments)
         est_chars = user_chars
@@ -477,12 +482,12 @@ def execute(
         try:
             if example:
                 nr = node_runner.run_llm_node(
-                    llm, run_id=run_id, node_id=node_id, example=example,
+                    llm_for(node), run_id=run_id, node_id=node_id, example=example,
                     system=system, message=message,
                     mock_overrides=overrides_for(node_id, mock_overrides),
                     attachments=attachments or None)
             else:
-                nr = node_runner.run_text_node(llm, run_id=run_id, node_id=node_id,
+                nr = node_runner.run_text_node(llm_for(node), run_id=run_id, node_id=node_id,
                                                system=system, message=message,
                                                attachments=attachments or None)
         except Exception as e:                      # 모델 API 오류 · 타임아웃 · 429

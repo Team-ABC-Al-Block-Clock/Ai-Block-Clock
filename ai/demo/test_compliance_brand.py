@@ -175,8 +175,7 @@ class ComplianceTests(unittest.TestCase):
         llm.generate.side_effect = [response(json.dumps(self.market)), response("invalid"), TimeoutError("private request")]
         fake_shape = SimpleNamespace(response_schema=Mock(return_value={"type": "object"}),   # 09-26 견본 → 예시
                                      LEGACY_EXAMPLES={"biz.market_research@1": {"competition_level": "high"}})
-        fake_llm = SimpleNamespace(LLM=Mock(return_value=llm), DEFAULT_MODEL="gemini-2.5-pro",   # 09-26 실제 모듈과 맞춤
-                                   DEFAULT_BASE_URL="https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com")
+        fake_llm = SimpleNamespace(LLM=Mock(return_value=llm), DEFAULT_MODEL="gemini-3.8-flash")   # 실제 모듈과 맞춤
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             inp = base / "input.json"

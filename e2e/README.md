@@ -66,6 +66,9 @@ cd e2e && E2E_RUNTIME=1 npx playwright test tests/runtime --project=runtime
   `docker exec abc-rabbitmq-test rabbitmqctl delete_queue --if-empty abc.runs.dead`
 - 런타임은 테스트가 띄우고 내린다(`support/runtime.ts`) — 내려간 동안의 접수, 도중에 죽였다 다시 띄우기를 시나리오가 만든다.
   모델은 부르지 않는다. 접수 요청에 `mock=true` 를 싣고, 런타임은 LLM 키 없이 띄운다. mock 호출마다 `E2E_MOCK_DELAY_SECONDS`(기본 4)초를 쉬어 진행 단계가 화면에 보이게 한다.
+- `realModel.spec.ts` 만 실제 모델을 부른다. `E2E_REAL_MODEL=1` 을 함께 줄 때만 돌고, 키는 `ai/spike/linear-mvp/.env` 에서 런타임이 읽는다.
+  한 번에 모델을 두 번 부른다(3.5 Flash-Lite 1 · 3.8 Flash 1). 결과물 PDF 는 `test-results/` 에 남는다:
+  `E2E_RUNTIME=1 E2E_REAL_MODEL=1 npx playwright test tests/runtime/realModel.spec.ts --project=runtime`
 - 충전은 실제 체인 대신 가짜 JSON-RPC(`support/fakeChain.ts`, 18545)가 답한다. 백엔드는 `SSAFY_CHAIN_RPC_URL` 로 거기를 본다.
 - 브로커 장애는 컨테이너를 잠깐 멈춰(`docker pause`) 만들고 반드시 되살린다. 컨테이너 이름은 `E2E_RABBITMQ_CONTAINER`(기본 `abc-rabbitmq-test`).
   브로커 주소가 다르면 `E2E_RABBITMQ_PORT` · `E2E_RABBITMQ_MANAGEMENT_URL` 로 바꾼다.
@@ -76,6 +79,6 @@ cd e2e && E2E_RUNTIME=1 npx playwright test tests/runtime --project=runtime
 | `member` | `support/fixtures.ts` | 로그인 + 가입까지 마친 새 지갑. page 와 `api` 가 같은 쿠키를 쓴다 |
 | `admin` | `support/runtimeFixtures.ts` | 관리자 API(정산 근거)를 부르는 지갑. 런타임 모드 백엔드만 관리자로 안다 |
 | `charge(api, amount)` | `support/credits.ts` | 충전 API 로 ABC 를 채운다(가짜 체인) |
-| `startRuntime` · `stopRuntime` | `support/runtime.ts` | 런타임을 띄우고 / 강제로 끝낸다 |
+| `startRuntime` · `stopRuntime` | `support/runtime.ts` | 런타임을 띄우고 / 강제로 끝낸다. `{ realModel: true }` 면 키를 비우지 않는다 |
 | `takeSubmit` · `deadLetter` · `tapEvents` · `pauseBroker` | `support/broker.ts` | 큐의 SubmitRun 꺼내기, dead letter 만들기, RunEvent 엿보기, 브로커 멈추기 |
 | `runAsMock(page)` | `support/executions.ts` | 화면의 "실행하기" 요청에 `mock=true` 한 칸만 더한다 |

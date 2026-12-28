@@ -218,27 +218,48 @@ class RuntimeWorkflowTest {
     }
 
     @Test
-    void 단계가_쓰는_모델을_실행_한_건의_모델로_최상위에_싣는다() {
-        JsonNode sent = sent(ExecutionPlanner.plan(chain(step("분석", REQUESTER), step("요약", REQUESTER))));
+    void 노드마다_고른_모델을_그_노드에_싣는다() {
+        JsonNode sent = sent(ExecutionPlanner.plan(chain(step("분류", REQUESTER, AiModel.GEMINI_3_5_FLASH_LITE),
+                step("전략", REQUESTER, AiModel.GEMINI_3_8_FLASH))));
 
-        assertThat(sent.get("model").asText()).isEqualTo("gemini-2.5-flash");
-        assertThat(sent.get("nodes").get(0).has("model")).isFalse();
+        assertThat(sent.get("nodes")).extracting(node -> node.get("model").asText())
+                .containsExactly("gemini-3.5-flash-lite", "gemini-3.8-flash");
+        assertThat(sent.has("model")).isFalse();
     }
 
     @Test
-    void 공급자가_고른_Pro_모델을_그대로_싣는다() {
-        JsonNode sent = sent(ExecutionPlanner.plan(chain(step("분석", REQUESTER, AiModel.GEMINI_2_5_PRO))));
+    void 에이전트_안의_단계도_그_버전에_저장한_모델을_싣는다() {
+        ExecutionPlan plan = ExecutionPlanner.plan(graph(
+                List.of(placed("a1", agent(AGENT, graph(
+                                List.of(placed("research", step("시장 조사", SELLER, AiModel.GEMINI_3_5_FLASH_LITE))),
+                                List.of()))),
+                        placed("summary", step("요약", REQUESTER))),
+                List.of(edge("a1", "summary"))));
 
-        assertThat(sent.get("model").asText()).isEqualTo("gemini-2.5-pro");
+        JsonNode nodes = sent(plan).get("nodes");
+
+        assertThat(nodeById(nodes, "a1").get("agent").get("nodes").get(0).get("model").asText())
+                .isEqualTo("gemini-3.5-flash-lite");
+        assertThat(nodeById(nodes, "n1").get("model").asText()).isEqualTo("gemini-3.8-flash");
+    }
+
+    // 등록한 에이전트 버전에는 옛 모델 이름이 그대로 남는다. 부를 수 없는 이름을 보내면 그 에이전트가 실패한다.
+    @Test
+    void 옛_모델로_등록한_단계는_같은_자리의_새_모델로_보낸다() {
+        JsonNode sent = sent(ExecutionPlanner.plan(chain(step("분석", SELLER, AiModel.GEMINI_2_5_PRO),
+                step("요약", SELLER, AiModel.GEMINI_2_5_FLASH))));
+
+        assertThat(sent.get("nodes")).extracting(node -> node.get("model").asText())
+                .containsExactly("gemini-3.8-flash", "gemini-3.5-flash-lite");
     }
 
     @Test
     void 판매자_테스트_실행도_그_노드의_모델로_돈다() {
         JsonNode sent = mapper.readTree(RuntimeWorkflow.forTest("test-1",
-                testPrompt(AiModel.GEMINI_2_5_PRO, text(), List.of())).json());
+                testPrompt(AiModel.GEMINI_3_5_FLASH_LITE, text(), List.of())).json());
 
-        assertThat(sent.get("model").asText()).isEqualTo("gemini-2.5-pro");
-        assertThat(sent.get("nodes").get(0).has("model")).isFalse();
+        assertThat(sent.get("nodes").get(0).get("model").asText()).isEqualTo("gemini-3.5-flash-lite");
+        assertThat(sent.has("model")).isFalse();
     }
 
     // 계약 v2.0 은 output_schema_id · output.schema_id 를 한 버전 동안만 별칭으로 읽고 다음 버전에서 없앤다.

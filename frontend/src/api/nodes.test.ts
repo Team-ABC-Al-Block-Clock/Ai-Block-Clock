@@ -9,7 +9,6 @@ import {
   getNode,
   AI_MODELS,
   REF_FILE_LIMITS,
-  serverModel,
   updateNode,
 } from '@/api/nodes'
 import { estimateCost } from '@/api/executions'
@@ -176,7 +175,7 @@ describe('updateNode', () => {
     expect((await getNode(sourceId)).name).toBe('고친 뒤')
   })
 
-  it('어떤 모델을 골라도 기본 모델로 싣는다', async () => {
+  it('고른 모델 그대로 싣는다', async () => {
     const saved = await saveWorkflow({
       name: '모델 검증',
       nodes: [
@@ -195,21 +194,16 @@ describe('updateNode', () => {
     const updated = await updateNode(sourceId, {
       name: '모델',
       prompt: '프롬프트',
-      model: 'CLAUDE_OPUS_4_8',
+      model: 'GEMINI_3_5_FLASH_LITE',
       output: { kind: 'JSON', example: { level: 'high' } },
     })
 
-    expect(updated.model).toBe('GEMINI_2_5_PRO')
+    expect(updated.model).toBe('GEMINI_3_5_FLASH_LITE')
     expect(updated.output).toEqual({ kind: 'JSON', example: { level: 'high' } })
   })
 })
 
-describe('serverModel', () => {
-  it('서버가 아는 모델이어도 기본 모델로', () => {
-    expect(serverModel('GEMINI_2_5_FLASH')).toBe('GEMINI_2_5_PRO')
-    expect(serverModel('GPT_5_5')).toBe('GEMINI_2_5_PRO')
-  })
-
+describe('AI_MODELS', () => {
   it('목록 값이 겹치지 않는다', () => {
     expect(new Set(AI_MODELS.map((item) => item.value)).size).toBe(AI_MODELS.length)
   })

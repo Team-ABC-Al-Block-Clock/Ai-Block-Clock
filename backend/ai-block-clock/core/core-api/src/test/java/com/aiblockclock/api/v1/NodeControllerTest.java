@@ -158,14 +158,14 @@ class NodeControllerTest {
     }
 
     @Test
-    @DisplayName("모델로 Gemini 2.5 Pro 를 고르면 그대로 저장하고 돌려준다")
-    void savesProModel() throws Exception {
+    @DisplayName("모델로 Gemini 3.5 Flash-Lite 를 고르면 그대로 저장하고 돌려준다")
+    void savesChosenModel() throws Exception {
         MvcResult created = mockMvc.perform(post("/api/v1/nodes")
                         .with(as(owner))
                         .with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "name": "성적 분석", "prompt": "점수를 비교한다", "model": "GEMINI_2_5_PRO" }
+                                { "name": "성적 분석", "prompt": "점수를 비교한다", "model": "GEMINI_3_5_FLASH_LITE" }
                                 """))
                 .andExpect(status().isCreated())
                 .andReturn();
@@ -174,7 +174,7 @@ class NodeControllerTest {
 
         mockMvc.perform(get("/api/v1/nodes/{id}", nodeId).with(as(owner)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.model").value("GEMINI_2_5_PRO"));
+                .andExpect(jsonPath("$.data.model").value("GEMINI_3_5_FLASH_LITE"));
     }
 
     @Test
@@ -263,7 +263,7 @@ class NodeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.name").value("성적 분석"))
                 .andExpect(jsonPath("$.data.prompt").value("당신은 학원 성적 데이터 분석가입니다."))
-                .andExpect(jsonPath("$.data.model").value("GEMINI_2_5_FLASH"));
+                .andExpect(jsonPath("$.data.model").value("GEMINI_3_8_FLASH"));
 
         mockMvc.perform(put("/api/v1/nodes/{id}", nodeId)
                         .with(as(owner))

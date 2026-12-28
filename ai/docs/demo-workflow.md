@@ -49,7 +49,7 @@ uv run python -m src.runner --workflow brand_agent --input ../../demo/brand/brie
 uv run python -m src.runner --workflow brand_agent --input ../../demo/brand/brief_high.json --mock \
     --mock-set "biz.market_research@1.competition_level=low"
 
-# 실호출 (GMS 크레딧 · 약 90초 · $0.03) — 사용자 사진 + 판매자 참고 파일
+# 실호출 (옛 모델 기준 약 90초 · $0.03. 무료 키는 하루 호출 수가 적다) — 사용자 사진 + 판매자 참고 파일
 uv run python -m src.runner --workflow brand_agent --input ../../demo/brand/brief_high.json \
     --file ../../demo/brand/photos/소소칫솔_시제품.jpg \
     --ref "n1=../../demo/brand/ref/시장조사_체크리스트.md" --ref "n4=../../demo/brand/ref/보고서_디자인_참고.png"

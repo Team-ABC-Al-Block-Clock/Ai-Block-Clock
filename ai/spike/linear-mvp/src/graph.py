@@ -269,6 +269,26 @@ def live_edges(graph: Graph, node_id: str, payloads: dict[str, Any],
     return alive
 
 
+def _shared_names(edges: list[dict], names: list[str]) -> set[str]:
+    """서로 다른 노드의 결과가 함께 쓰는 이름."""
+    owners: dict[str, set[str]] = {}
+    for e, name in zip(edges, names):
+        owners.setdefault(name, set()).add(e["from"])
+    return {name for name, srcs in owners.items() if len(srcs) > 1}
+
+
+def _merge_names(edges: list[dict]) -> list[str]:
+    """합칠 때 결과마다 쓸 이름. `port`, 없으면 노드 id 다.
+
+    이름이 겹치면 뒤의 결과가 앞의 것을 덮어 사라지므로, 겹친 것은 노드 id 로 바꾼다.
+    바꾼 id 가 또 다른 선의 이름과 같으면 전부 노드 id 로 한다.
+    """
+    names = [e.get("port") or e["from"] for e in edges]
+    shared = _shared_names(edges, names)
+    names = [e["from"] if name in shared else name for e, name in zip(edges, names)]
+    return [e["from"] for e in edges] if _shared_names(edges, names) else names
+
+
 def fan_in(graph: Graph, node_id: str, payloads: dict[str, Any],
            branch_taken: dict[str, bool] | None = None) -> Any:
     """실행된 상위들의 결과를 규칙대로 모아 준다(계약 §5.4)."""
@@ -277,23 +297,28 @@ def fan_in(graph: Graph, node_id: str, payloads: dict[str, Any],
         return None
     if len(edges) == 1:
         return payloads[edges[0]["from"]]
-    return {(e.get("port") or e["from"]): payloads[e["from"]] for e in edges}
+    return {name: payloads[e["from"]] for name, e in zip(_merge_names(edges), edges)}
 
 
 def fan_in_sources(graph: Graph, node_id: str, payloads: dict[str, Any],
                    branch_taken: dict[str, bool] | None = None) -> list[tuple[str, str | None]]:
     """받는 결과가 어느 노드에서 왔는지 — `(원천 노드 id, port)` 목록. 분기 노드는 통과시킨다.
 
-    다음 노드 LLM 에게 "## 입력" 블록의 절 제목을 붙일 때 쓴다(계약 v2.0 §5.4). `fan_in` 이
-    `{port: payload}` 로 묶은 것과 같은 순서 · 같은 키다.
+    다음 노드 LLM 에게 "## 입력" 블록의 절을 만들 때 쓴다(계약 v2.0 §5.4). **결과는 원천 노드 id 로
+    `payloads` 에서 꺼낸다.** port 는 절 제목일 뿐이다. 에이전트를 전개할 때 붙는 port 나 분기 노드
+    id 로 `fan_in` 결과를 다시 찾으면 이름이 어긋나 빈 값이 된다.
     """
+    edges = live_edges(graph, node_id, payloads, branch_taken)
     out: list[tuple[str, str | None]] = []
-    for e in live_edges(graph, node_id, payloads, branch_taken):
+    for e, name in zip(edges, _merge_names(edges)):
         src = e["from"]
-        if graph.is_branch(src):
-            out.extend(fan_in_sources(graph, src, payloads, branch_taken))
-        else:
-            out.append((src, e.get("port")))
+        port = name if name != src else None
+        if not graph.is_branch(src):
+            out.append((src, port))
+            continue
+        passed = fan_in_sources(graph, src, payloads, branch_taken)
+        # 분기가 하나만 넘겼으면 분기에서 나온 선의 이름을 쓴다. 여럿이면 분기가 받을 때의 이름을 지킨다
+        out.extend([(passed[0][0], port or passed[0][1])] if len(passed) == 1 else passed)
     return out
 
 

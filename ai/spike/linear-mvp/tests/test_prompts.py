@@ -72,6 +72,12 @@ def test_dict_는_JSON_으로_comment_없으면_없음():
     assert user.endswith("예시 하나.")                     # fewshot 은 뒤에 붙는다
 
 
+def test_0과_False_는_값이고_빈_값만_없음이다():
+    template = "<!-- prompt:system -->\n```\nS\n```\n<!-- prompt:user -->\n```\n재고 {stock} · 할인 {sale} · 비고 {note} · 담당 {owner}\n```\n"
+    user = prompts.parse(template).render_user({"stock": 0, "sale": False, "note": "", "owner": None})
+    assert user == "재고 0 · 할인 False · 비고 없음 · 담당 없음"
+
+
 def test_요구하는_값이_없으면_누락_오류():
     with pytest.raises(prompts.PlaceholderMissing) as e:
         prompts.parse(SAMPLE).render_user({"brand_name": "x"})
