@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src import runner
+from src import graph, runner
 
 
 def _json_node(node_id: str, mark: str, **extra) -> dict:
@@ -84,3 +84,56 @@ def test_분기에서_나온_선에_이름을_붙이면_그_이름으로_받는�
     message = _message(_merge_after_branch(port="market"), "m")
     assert "### market — n1 이름 (n1 · JSON)" in message
     assert "분기를 지난 결과" in message and "바로 온 결과" in message and "null" not in message
+
+
+# --- 이름이 겹치는 합치기 ---------------------------------------------------------
+
+_INPUT_PROMPT = """<!-- prompt:system -->
+```
+합친다
+```
+
+<!-- prompt:user -->
+```
+{input}
+```
+"""
+
+
+def _merge_same_name(prompt: str) -> str:
+    """세 결과가 m 으로 모인다. 둘은 선 이름이 `copy` 로 같다."""
+    run = _run([_json_node("n1", "첫째 결과"), _json_node("n2", "둘째 결과"), _json_node("n3", "셋째 결과"),
+                {**_text_node("m"), "prompt": prompt}],
+               [{"from": "n1", "to": "m", "port": "copy"}, {"from": "n2", "to": "m", "port": "copy"},
+                {"from": "n3", "to": "m", "port": "plan"}])
+    return _message(run, "m")
+
+
+def test_이름이_겹쳐도_합친_결과가_모두_남는다():
+    message = _merge_same_name(_INPUT_PROMPT)
+    for mark in ("첫째 결과", "둘째 결과", "셋째 결과"):
+        assert mark in message
+    assert '"n1":' in message and '"n2":' in message       # 겹친 둘은 노드 id 로
+    assert '"plan":' in message and '"copy":' not in message  # 겹치지 않은 이름은 그대로
+
+
+def test_절_제목도_겹친_이름_대신_노드_id_를_쓴다():
+    message = _merge_same_name("앞 결과를 읽는다")
+    assert "### n1 — " in message and "### n2 — " in message and "### plan — " in message
+
+
+def test_끝이_둘인_에이전트의_결과가_모두_남는다():
+    run = _run([_agent("a1", [_json_node("n1", "공통"), _json_node("n2", "왼쪽 끝"), _json_node("n3", "오른쪽 끝")],
+                       [{"from": "n1", "to": "n2"}, {"from": "n1", "to": "n3"}]),
+                {**_text_node("m"), "prompt": _INPUT_PROMPT}],
+               [{"from": "a1", "to": "m"}])
+    message = _message(run, "m")
+    assert "왼쪽 끝" in message and "오른쪽 끝" in message
+
+
+def test_다른_선의_이름이_노드_id_와_같아도_결과가_사라지지_않는다():
+    nodes = [_text_node("n1"), _text_node("n2"), _text_node("n3"), _text_node("m")]
+    edges = [{"from": "n1", "to": "m", "port": "x"}, {"from": "n2", "to": "m", "port": "x"},
+             {"from": "n3", "to": "m", "port": "n1"}]
+    received = graph.fan_in(graph.build({"nodes": nodes, "edges": edges}), "m", {"n1": 1, "n2": 2, "n3": 3})
+    assert received == {"n1": 1, "n2": 2, "n3": 3}

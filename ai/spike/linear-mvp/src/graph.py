@@ -269,6 +269,26 @@ def live_edges(graph: Graph, node_id: str, payloads: dict[str, Any],
     return alive
 
 
+def _shared_names(edges: list[dict], names: list[str]) -> set[str]:
+    """서로 다른 노드의 결과가 함께 쓰는 이름."""
+    owners: dict[str, set[str]] = {}
+    for e, name in zip(edges, names):
+        owners.setdefault(name, set()).add(e["from"])
+    return {name for name, srcs in owners.items() if len(srcs) > 1}
+
+
+def _merge_names(edges: list[dict]) -> list[str]:
+    """합칠 때 결과마다 쓸 이름. `port`, 없으면 노드 id 다.
+
+    이름이 겹치면 뒤의 결과가 앞의 것을 덮어 사라지므로, 겹친 것은 노드 id 로 바꾼다.
+    바꾼 id 가 또 다른 선의 이름과 같으면 전부 노드 id 로 한다.
+    """
+    names = [e.get("port") or e["from"] for e in edges]
+    shared = _shared_names(edges, names)
+    names = [e["from"] if name in shared else name for e, name in zip(edges, names)]
+    return [e["from"] for e in edges] if _shared_names(edges, names) else names
+
+
 def fan_in(graph: Graph, node_id: str, payloads: dict[str, Any],
            branch_taken: dict[str, bool] | None = None) -> Any:
     """실행된 상위들의 결과를 규칙대로 모아 준다(계약 §5.4)."""
@@ -277,7 +297,7 @@ def fan_in(graph: Graph, node_id: str, payloads: dict[str, Any],
         return None
     if len(edges) == 1:
         return payloads[edges[0]["from"]]
-    return {(e.get("port") or e["from"]): payloads[e["from"]] for e in edges}
+    return {name: payloads[e["from"]] for name, e in zip(_merge_names(edges), edges)}
 
 
 def fan_in_sources(graph: Graph, node_id: str, payloads: dict[str, Any],
@@ -288,9 +308,11 @@ def fan_in_sources(graph: Graph, node_id: str, payloads: dict[str, Any],
     `payloads` 에서 꺼낸다.** port 는 절 제목일 뿐이다. 에이전트를 전개할 때 붙는 port 나 분기 노드
     id 로 `fan_in` 결과를 다시 찾으면 이름이 어긋나 빈 값이 된다.
     """
+    edges = live_edges(graph, node_id, payloads, branch_taken)
     out: list[tuple[str, str | None]] = []
-    for e in live_edges(graph, node_id, payloads, branch_taken):
-        src, port = e["from"], e.get("port")
+    for e, name in zip(edges, _merge_names(edges)):
+        src = e["from"]
+        port = name if name != src else None
         if not graph.is_branch(src):
             out.append((src, port))
             continue
