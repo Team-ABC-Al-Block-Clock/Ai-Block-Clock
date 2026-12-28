@@ -1,12 +1,10 @@
 """LLM 어댑터 — Gemini API 호출 · 429 백오프 · 토큰 기록 · mock 모드.
 
-호출 경로는 환경변수로 정한다. 기본은 SSAFY GMS(Gen AI Management System)를 경유한다.
-GMS는 Gemini 원본 API를 그대로 프록시하므로(헤더 x-goog-api-key 동일) google-genai SDK에
-base_url 만 바꿔 끼운다. Google 직접 호출로 돌리려면 LLM_BASE_URL 을 비우면 된다.
+Google Gemini API 를 직접 부른다. 설정은 환경변수로 준다.
 
-    LLM_API_KEY    GMS 팀 키 (구 GEMINI_API_KEY 도 읽는다)
-    LLM_BASE_URL   기본 https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com
-    LLM_MODEL      기본 gemini-2.5-pro (구 GEMINI_MODEL 도 읽는다). 09-26 Flash → Pro
+    LLM_API_KEY    Google AI Studio 키 (구 GEMINI_API_KEY 도 읽는다)
+    LLM_BASE_URL   (선택) 프록시를 거칠 때만 준다. 비우면 Google 주소다
+    LLM_MODEL      (선택) 워크플로우가 모델을 정하지 않았을 때 쓸 모델. 기본 gemini-3.8-flash
 
 이 파일은 이후 ai/runtime/app/nodes/ 의 모델 어댑터 골격으로 재사용할 수 있게
 외부 의존을 이 안에만 가둔다.
@@ -18,9 +16,10 @@ import os
 import time
 from dataclasses import dataclass
 
-DEFAULT_MODEL = "gemini-2.5-pro"
-DEFAULT_BASE_URL = "https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com"
-TIMEOUT_MS = 120_000                  # Pro 는 노드 1회가 길다. Flash 실측 최대 20s 의 6배
+DEFAULT_MODEL = "gemini-3.8-flash"
+# Google 이 2026-12-01 부터 옛 모델 요청을 이렇게 돌린다. 이름을 여기서 바꿔야 기록과 원가가 실제 모델과 맞는다
+MODEL_ALIASES = {"gemini-2.5-pro": "gemini-3.8-flash", "gemini-2.5-flash": "gemini-3.5-flash-lite"}
+TIMEOUT_MS = 120_000                  # 긴 문서를 쓰는 노드는 오래 걸린다. 옛 실측 최대 35s 의 3배 남짓
 RETRY_STATUS = {429, 503}
 RETRY_WAIT_SEC = 10
 MAX_RETRIES = 2
@@ -40,18 +39,17 @@ class LLMResult:
 
 
 class LLM:
-    def __init__(self, mock: bool = False, model: str | None = None, temperature: float = 0.2):
+    def __init__(self, mock: bool = False, model: str | None = None):
         self.mock = mock
-        self.model = model or os.getenv("LLM_MODEL") or os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
-        self.temperature = temperature
+        model = model or os.getenv("LLM_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+        self.model = MODEL_ALIASES.get(model, model)
         self._client = None
         self._schema_mode: str | None = None
         if not mock:
             api_key = os.getenv("LLM_API_KEY") or os.getenv("GEMINI_API_KEY")
             if not api_key:
                 raise RuntimeError("LLM_API_KEY 가 없습니다. .env 를 만들거나 --mock 으로 실행하세요.")
-            # 빈 문자열이면 Google 직접 호출(SDK 기본 주소). 미설정이면 GMS.
-            base_url = os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL).strip() or None
+            base_url = os.getenv("LLM_BASE_URL", "").strip() or None      # None 이면 SDK 가 Google 주소를 쓴다
             from google import genai
             from google.genai import types
 
@@ -96,7 +94,7 @@ class LLM:
                     text=resp.text or "",
                     model=self.model,
                     input_tokens=getattr(usage, "prompt_token_count", 0) or 0,
-                    output_tokens=getattr(usage, "candidates_token_count", 0) or 0,
+                    output_tokens=_output_tokens(usage),
                     duration_ms=int((time.perf_counter() - start) * 1000),
                     retries=retries,
                     schema_mode=self._schema_mode,
@@ -122,7 +120,6 @@ class LLM:
         types = self._types
         kwargs = dict(
             system_instruction=system,
-            temperature=self.temperature,
             # 도구를 안 쓰는데 SDK가 자동 함수 호출 경고를 찍는다. 명시적으로 끈다.
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         )
@@ -151,6 +148,11 @@ class LLM:
         )
         return LLMResult(text=text, model="mock", input_tokens=len(user) // 2,
                          output_tokens=len(text) // 2, duration_ms=1, mock=True)
+
+
+def _output_tokens(usage: object) -> int:
+    """돈을 내는 출력 토큰. 사고(thinking) 토큰은 답 토큰과 따로 오지만 출력 단가로 청구된다."""
+    return (getattr(usage, "candidates_token_count", 0) or 0) + (getattr(usage, "thoughts_token_count", 0) or 0)
 
 
 def _rejects_schema(code: object, exc: Exception) -> bool:

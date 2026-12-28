@@ -38,10 +38,10 @@ services:
     image: ai-block-clock-ai-runtime:${IMAGE_TAG:-local}
     container_name: ai-block-clock-ai-runtime
     environment:
-      # LLM 은 SSAFY GMS 를 경유한다. 키는 GitLab CI/CD Variables 의 LLM_API_KEY(GMS 팀 키)에서 온다.
+      # Google Gemini API 를 직접 부른다. LLM_API_KEY 는 Google AI Studio 키다. LLM_BASE_URL 은 프록시를 거칠 때만 준다.
       LLM_API_KEY: ${LLM_API_KEY:?LLM_API_KEY 가 필요하다}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com}
-      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-pro}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
       ABC_SERVICE_TOKEN: ${ABC_SERVICE_TOKEN:-}
       # 실행 메시지 브로커 접속(메시지 계약 10장). 백엔드 compose 의 rabbitmq 를 컨테이너 이름으로 부른다.
       # 계정 변수 이름 · 로컬 기본값은 백엔드 compose 와 같다

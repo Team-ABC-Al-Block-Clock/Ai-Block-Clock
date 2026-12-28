@@ -15,7 +15,7 @@ ABC(AI Block Clock) 를 새 서버에 올리기 위한 문서 묶음이다.
 | 파일 | 가이드 항목 | 내용 |
 | --- | --- | --- |
 | [`01-포팅매뉴얼.md`](01-포팅매뉴얼.md) | 1 | JVM · 웹서버 · WAS · IDE 버전, 환경 변수, 배포 특이사항, 계정 · 프로퍼티 파일 목록 |
-| [`02-외부서비스.md`](02-외부서비스.md) | 2 | SSAFY GMS(LLM) · SSAFY 체인 · 토큰증권 API · MetaMask 가입 및 사용 정보 |
+| [`02-외부서비스.md`](02-외부서비스.md) | 2 | Google Gemini(LLM) · SSAFY 체인 · 토큰증권 API · MetaMask 가입 및 사용 정보 |
 | [`db/`](db/) | 3 | DB 덤프 최신본 (2026-09-28 추출) + 스키마 + 복원 방법 |
 | [`03-시연시나리오.md`](03-시연시나리오.md) | 4 | 화면별 · 클릭별 시연 순서 |
 
@@ -41,7 +41,7 @@ ABC(AI Block Clock) 를 새 서버에 올리기 위한 문서 묶음이다.
                               │   │  8.4     │  │ ai-block-clock-recommend  │ :8100
                               │   └──────────┘  └────┬──────────────────────┘
                               │                      │
-                              │                      └─→ SSAFY GMS (Gemini 2.5 Pro)
+                              │                      └─→ Google Gemini API
                               └─→ 브라우저 MetaMask ──→ SSAFY 체인 (31221)
 ```
 

@@ -84,7 +84,7 @@
 | 호출 횟수 | **실행 1건에 메시지 1개(SubmitRun).** 노드마다 왕복하지 않는다 |
 | 응답 방식 | 메시지. 백엔드가 SubmitRun 을 큐에 넣고, Runtime 이 진행 · 완료를 RunEvent 로 알린다 (§4) |
 | 큐를 쓰나 | **쓴다(10-16).** RabbitMQ — 실행 접수 · 진행 · 완료 · 취소만. 검증 · 서식 변환 · 조회는 HTTP (§4) |
-| 걸리는 시간 | 노드 1개당 약 15 ~ 35초 (`gemini-2.5-pro`, 09-26 기본). Flash면 10 ~ 20초 |
+| 걸리는 시간 | 노드 1개당 약 15 ~ 35초 (옛 기본 모델 `gemini-2.5-pro` 실측. 새 모델은 아직 재지 않았다) |
 | 상태를 저장하나 | **아니다.** 재시작하면 `run_id` 조회가 404. 이력 원본은 백엔드 DB. ack 전이던 실행은 큐가 한 번 더 배달한다 |
 | 돈을 아나 | **모른다.** 토큰과 USD 원가까지만. ABC · 단가 · 프리미엄 · 정산은 백엔드 |
 
@@ -417,7 +417,7 @@ Runtime 쪽에서 바뀌는 것은 §4.1 의 선언뿐이다.
 {
   "id": "brand_agent",                     // 선택. 로그 식별용
   "name": "브랜딩 전략",                     // 선택. 화면 표시용
-  "model": null,                           // 선택. null 이면 서버 기본값(gemini-2.5-pro · 09-26). "gemini-2.5-flash" 지정 가능
+  "model": null,                           // 선택. null 이면 서버 기본값(gemini-3.8-flash). "gemini-3.5-flash-lite" 지정 가능
 
   "nodes": [
     { "id": "n1", "type": "llm", "name": "시장 조사",
@@ -660,7 +660,7 @@ v2.0까지 있던 견본 11종(`common.*` · `biz.*`)은 09-26에 없앴다. 판
   "produced_at": "2026-09-25T01:04:51Z",
   "schema_id": "json",                           // "json" 또는 "text". 모양은 노드의 output.example
   "payload": { "competition_level": "high", "price_band": "중가", "...": "..." },
-  "meta": { "model": "gemini-2.5-pro",            // 09-26부터 기본. 아래 숫자는 Flash 시절 예시
+  "meta": { "model": "gemini-3.8-flash",          // 기본 모델. 아래 숫자는 옛 모델 때의 예시
             "usage": { "input_tokens": 1281, "output_tokens": 1349 },
             "cost_usd": 0.003757, "duration_ms": 18100, "retry_count": 0, "repair_count": 1 },
   "error": null
@@ -704,7 +704,7 @@ v2.0까지 있던 견본 11종(`common.*` · `biz.*`)은 09-26에 없앴다. 판
       "output": { "kind": "json", "example": { "competition_level": "high", "...": "..." } },
       "agent_id": null, "owner_id": "u_2001",
       "started_at": "2026-09-25T01:04:52+00:00", "finished_at": "2026-09-25T01:05:10+00:00",
-      "duration_ms": 18100, "model": "gemini-2.5-pro",   // 숫자는 예시
+      "duration_ms": 18100, "model": "gemini-3.8-flash", // 숫자는 예시
       "input_tokens": 1281, "output_tokens": 1349, "cost_usd": 0.003757,
       "retries": 0, "repair_count": 1,
       "skip_reason": null, "branch_taken": null },
@@ -869,7 +869,7 @@ Runtime은 `succeeded` 전에 같은 파일을 결과 볼륨(`report.html` · `r
   "placeholders": ["제목", "브랜드명", "포지셔닝"],   // 서식이 쓰는 빈칸 — 프론트가 미리보기 · 안내에 쓴다
   "repaired": false,                                  // 검사에 걸려 한 번 고쳤는가
   "problems": [],                                     // 남은 문제. 비어 있지 않으면 사용자에게 보여 주고 다시 올리게 한다
-  "usage": { "input_tokens": 3120, "output_tokens": 2400, "model": "gemini-2.5-pro" } }
+  "usage": { "input_tokens": 3120, "output_tokens": 2400, "model": "gemini-3.8-flash" } }
 ```
 
 400 `UNSUPPORTED_FILE_TYPE` · `FILE_TOO_LARGE`, 502 모델 오류. 서식은 `<script>` · 외부 URL 없이 인라인 CSS만이라 그대로 화면에 띄워도 된다.
@@ -897,7 +897,7 @@ Runtime은 `succeeded` 전에 같은 파일을 결과 볼륨(`report.html` · `r
 cost_usd = (입력 토큰 × 입력 단가 + 출력 토큰 × 출력 단가) / 1,000,000
 ```
 
-- 단가는 모델 공시가(`gemini-2.5-pro` 입력 1.25 · 출력 10.00, `gemini-2.5-flash` 입력 0.30 · 출력 2.50 USD / 1M 토큰. 모르는 모델은 Pro 단가). 환경변수 `LLM_PRICE_IN` · `LLM_PRICE_OUT`으로 덮어쓴다. **ABC 환산율은 Runtime에 없다.**
+- 단가는 모델 공시가(`gemini-3.8-flash` 입력 1.50 · 출력 7.50, `gemini-3.5-flash-lite` 입력 0.30 · 출력 2.50 USD / 1M 토큰. 모르는 모델은 3.8 Flash 단가). **출력 토큰에는 사고(thinking) 토큰이 들어 있다.** 답 토큰과 따로 오지만 출력 단가로 청구된다. 환경변수 `LLM_PRICE_IN` · `LLM_PRICE_OUT`으로 덮어쓴다. **ABC 환산율은 Runtime에 없다.**
 - 교정 재요청분 토큰까지 합산한다. 실패한 노드도 쓴 토큰은 기록한다(환원 여부는 §8.5).
 - 실측 기준 노드 1회 약 0.001 ~ 0.002 USD, 실행 1회(4노드) 약 0.007 USD. mock 실행은 0이다.
 - **`mode=test`의 토큰 · USD가 Base Cost 실측(NOD-007)의 입력이다.** 몇 번 돌려 평균 낼지는 백엔드가 정한다.
@@ -1127,13 +1127,13 @@ curl -s -H "X-ABC-Service-Token: $TOKEN" http://127.0.0.1:8000/v1/runs/$RUN/arti
 | **`cost_usd`는 ABC가 아니다** | 화면에 그대로 띄우면 안 된다 | 백엔드가 환산한 값만 표시 |
 | **LLM은 매번 다른 글을 쓴다** | 같은 입력이라도 문장이 달라진다 | 정상이다. 모양은 출력 예시로 고정된다 |
 | **예시는 선택지 · 개수를 강제하지 못한다** | `competition_level`에 `"medium"`이 오거나 목록이 6개일 수 있다 | 프롬프트로 지시한다. 분기는 대소문자 · 공백만 무시한다 |
-| **GMS 크레딧은 팀 공용이다** | 개발 중 반복 실행이 크레딧을 소모 | 형식 맞추기 단계는 반드시 `mock=true` |
+| **무료 키는 하루 호출 수가 적다** | 개발 중 반복 실행이 한도를 다 쓴다 | 형식 맞추기 단계는 반드시 `mock=true` |
 
 ---
 
 ## 13. 실측값 (참고)
 
-GMS 경유 · JSON 구조화 출력. 아래 09-22 · 09-25 · 2단계 표는 **`gemini-2.5-flash`** 실측이고, **09-26부터 기본 모델은 `gemini-2.5-pro`** — Pro 실측은 맨 끝 표. USD는 공시 단가 환산값이다.
+GMS 경유(12-28부터는 Google 직접 호출이고, 아래는 그 전에 잰 값이다) · JSON 구조화 출력. 아래 09-22 · 09-25 · 2단계 표는 **`gemini-2.5-flash`** 실측이고, **09-26부터 기본 모델은 `gemini-2.5-pro`** — Pro 실측은 맨 끝 표. USD는 공시 단가 환산값이다.
 자유 텍스트 시절(09-09, 노드당 약 25초 · 실행당 토큰 약 5,800)보다 노드당 시간 · 토큰이 절반으로 줄었다 — 형식이 정해지니 모델이 짧게 답한다.
 
 | 항목 | 값 (2회 평균) |

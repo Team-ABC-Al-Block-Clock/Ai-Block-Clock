@@ -268,14 +268,11 @@ def main(argv=None):
             raise ValueError("LLM_API_KEY 미설정. 로컬 환경에 설정한 뒤 실행하세요 (값을 출력하지 않습니다)")
         sys.path.insert(0, str(RUNTIME))
         from src import shape
-        from src.llm import LLM, DEFAULT_BASE_URL
-        if os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL).rstrip("/") != DEFAULT_BASE_URL:
-            raise ValueError("이 평가기는 GMS 경유만 사용합니다")
-        from src.llm import DEFAULT_MODEL
-        # 09-26 기본 모델 Pro 전환 — Runtime 과 같은 모델로 잰다. Gemini 계열만 허용한다
-        model = os.getenv("LLM_MODEL") or os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+        from src.llm import DEFAULT_MODEL, LLM
+        # Runtime 과 같은 모델로 잰다. Gemini 계열만 허용한다
+        model = os.getenv("LLM_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
         if not model.startswith("gemini-"):
-            raise ValueError(f"이 평가기는 GMS 경유 Gemini만 사용합니다 (받은 값: {model})")
+            raise ValueError(f"이 평가기는 Gemini만 사용합니다 (받은 값: {model})")
         system, user = build_prompt(args.node, context)
         llm = LLM(model=model)
         response_schema = shape.response_schema(shape.LEGACY_EXAMPLES[f"biz.{NODES[args.node][1]}@1"])
