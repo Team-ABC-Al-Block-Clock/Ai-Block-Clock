@@ -7,7 +7,7 @@
     <!-- prompt:fewshot -->  ```...```   예시. user 뒤에 붙인다
 
 자리표시자 채우는 규칙은 B 의 준수율 검사기(`ai/demo/check_compliance_brand.py`)와 같다 —
-dict · list 는 JSON 으로, `comment` 가 없으면 "없음", 그 외 값이 없으면 오류.
+dict · list 는 JSON 으로, `comment` 가 없거나 값이 비어 있으면 "없음", 그 외 값이 없으면 오류.
 같은 프롬프트가 검사기와 Runtime 에서 다르게 렌더되면 준수율 수치가 실행과 어긋나기 때문이다.
 
 마커가 없는 텍스트는 그대로 시스템 프롬프트다(백엔드가 보내는 평문 · 09-19 이전 견본).
@@ -59,7 +59,7 @@ class Prompt:
             value = values[key]
             if isinstance(value, (dict, list)):
                 return json.dumps(value, ensure_ascii=False)
-            return str(value or _DEFAULTS.get(key, "없음"))
+            return "없음" if value is None or value == "" else str(value)    # 0 · False 는 값이다
 
         user = _HOLDER.sub(fill, self.user_template)
         return user + ("\n\n" + self.fewshot if self.fewshot else "")

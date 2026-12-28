@@ -208,7 +208,9 @@ def build_prompt(node, context):
         if key not in values:
             raise ValueError(f"프롬프트 입력 누락: {key}")
         value = values[key]
-        return json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or "없음")
+        if isinstance(value, (dict, list)):
+            return json.dumps(value, ensure_ascii=False)
+        return "없음" if value is None or value == "" else str(value)
     user = re.sub(r"\{(\w+)\}", replace, blocks["user"])
     return blocks["system"], user + "\n\n" + blocks.get("fewshot", "")
 
