@@ -291,14 +291,15 @@ def test_입력_블록은_절마다_출처와_형식을_단다():
     payloads = {"n1": merged["market"], "n2": merged["product"], "br1": merged}
     sources = graph.fan_in_sources(g, "n3a", payloads, {"br1": True})
     assert sources == [("n1", "market"), ("n2", "product")]           # 분기를 통과해 원천이 보인다
-    msg = runner.build_input_message(runner.input_sections(g, sources, merged, None, ""), "코멘트")
+    msg = runner.build_input_message(runner.input_sections(g, sources, payloads, None, ""), "코멘트")
     assert msg.startswith("## 입력\n### market — ") and "(n1 · JSON)" in msg
     assert "### product — " in msg and "(n2 · JSON)" in msg
     assert '"competition_level": "high"' in msg and msg.endswith("## 사용자 코멘트\n코멘트")
 
-    single = graph.fan_in_sources(g, "n4", {"n3a": {"approach": "차별화"}}, {"br1": True})
+    payloads = {"n3a": {"approach": "차별화"}}
+    single = graph.fan_in_sources(g, "n4", payloads, {"br1": True})
     assert single == [("n3a", None)]
-    one = runner.build_input_message(runner.input_sections(g, single, {"approach": "차별화"}, None, ""), "")
+    one = runner.build_input_message(runner.input_sections(g, single, payloads, None, ""), "")
     assert one.count("### ") == 1 and "(n3a · JSON)" in one
     assert runner.build_input_message([("메모", {"text": "본문 그대로"})], "") == "## 입력\n### 메모\n본문 그대로"
 

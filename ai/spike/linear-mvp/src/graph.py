@@ -284,16 +284,19 @@ def fan_in_sources(graph: Graph, node_id: str, payloads: dict[str, Any],
                    branch_taken: dict[str, bool] | None = None) -> list[tuple[str, str | None]]:
     """받는 결과가 어느 노드에서 왔는지 — `(원천 노드 id, port)` 목록. 분기 노드는 통과시킨다.
 
-    다음 노드 LLM 에게 "## 입력" 블록의 절 제목을 붙일 때 쓴다(계약 v2.0 §5.4). `fan_in` 이
-    `{port: payload}` 로 묶은 것과 같은 순서 · 같은 키다.
+    다음 노드 LLM 에게 "## 입력" 블록의 절을 만들 때 쓴다(계약 v2.0 §5.4). **결과는 원천 노드 id 로
+    `payloads` 에서 꺼낸다.** port 는 절 제목일 뿐이다. 에이전트를 전개할 때 붙는 port 나 분기 노드
+    id 로 `fan_in` 결과를 다시 찾으면 이름이 어긋나 빈 값이 된다.
     """
     out: list[tuple[str, str | None]] = []
     for e in live_edges(graph, node_id, payloads, branch_taken):
-        src = e["from"]
-        if graph.is_branch(src):
-            out.extend(fan_in_sources(graph, src, payloads, branch_taken))
-        else:
-            out.append((src, e.get("port")))
+        src, port = e["from"], e.get("port")
+        if not graph.is_branch(src):
+            out.append((src, port))
+            continue
+        passed = fan_in_sources(graph, src, payloads, branch_taken)
+        # 분기가 하나만 넘겼으면 분기에서 나온 선의 이름을 쓴다. 여럿이면 분기가 받을 때의 이름을 지킨다
+        out.extend([(passed[0][0], port or passed[0][1])] if len(passed) == 1 else passed)
     return out
 
 
