@@ -1011,7 +1011,7 @@ HTTP 4xx · 5xx는 아래 형태다. 실행 전 거절은 HTTP 가 아니라 `re
 | `MODEL_TIMEOUT` | 노드 60초 초과 | `supplier` | 반영 | 가능 |
 | `MODEL_API_ERROR` | 모델 API 5xx 또는 기타 | `supplier` | 반영 | 가능 |
 | `FILE_PARSE_FAILED` | 업로드 파일을 읽지 못함 | `consumer` | 미반영 | 무의미 |
-| `RATE_LIMITED` | 요청 상한. 10초 간격 2회 재시도 후 실패 | `platform` | 미반영 | 잠시 후 |
+| `RATE_LIMITED` | 모델 호출 한도. 1 · 2 · 4 · 8초(모델 공급자가 알려 준 시간이 더 길면 그만큼, 60초까지) 기다리며 4번 다시 부른 뒤 실패. 하루 한도를 다 썼으면 바로 실패 | `platform` | 미반영 | 잠시 후 |
 | `TEMPLATE_RENDER_FAILED` | (v2.2부터 **`warnings[]`**로만) 사용자 서식을 못 써 기본 서식으로 만듦. 실행은 성공 | — | — | — |
 | `PDF_RENDER_FAILED` | (v2.2부터 **`warnings[]`**로만) PDF 실패. `pdf_url: null`, HTML · JSON은 있다 | — | — | — |
 | `TEMPLATE_MAPPED` · `TEMPLATE_BLANKS` | (`warnings[]`) 서식 빈칸을 AI가 짝지어 채웠다 · 결과에 없는 빈칸을 비워 두었다 — 정보 | — | — | — |

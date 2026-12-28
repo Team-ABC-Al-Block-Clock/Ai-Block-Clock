@@ -1,4 +1,4 @@
-"""LLM 어댑터 — Gemini API 호출 · 429 백오프 · 토큰 기록 · mock 모드.
+"""LLM 어댑터 — Gemini API 호출 · 한도와 일시 오류 재시도 · 토큰 기록 · mock 모드.
 
 Google Gemini API 를 직접 부른다. 설정은 환경변수로 준다.
 
@@ -20,9 +20,9 @@ DEFAULT_MODEL = "gemini-3.8-flash"
 # Google 이 2026-12-01 부터 옛 모델 요청을 이렇게 돌린다. 이름을 여기서 바꿔야 기록과 원가가 실제 모델과 맞는다
 MODEL_ALIASES = {"gemini-2.5-pro": "gemini-3.8-flash", "gemini-2.5-flash": "gemini-3.5-flash-lite"}
 TIMEOUT_MS = 120_000                  # 긴 문서를 쓰는 노드는 오래 걸린다. 옛 실측 최대 35s 의 3배 남짓
-RETRY_STATUS = {429, 503}
-RETRY_WAIT_SEC = 10
-MAX_RETRIES = 2
+RETRY_STATUS = {408, 429, 500, 502, 503, 504}      # Google 이 다시 부르라고 한 일시 오류
+MAX_RETRIES = 4                       # 1 · 2 · 4 · 8초로 늘려 가며 기다린다
+RETRY_WITHIN_SEC = 60                 # 첫 호출부터 이만큼 지나면 다시 부르지 않는다. 느리게 온 실패의 시간도 센다. 더 길면 백엔드가 실행을 끊는다
 
 
 @dataclass
@@ -84,7 +84,7 @@ class LLM:
         config = self._config(system, response_schema)
         contents = user if not attachments else (
             [types.Part.from_bytes(data=data, mime_type=mime) for data, mime, _ in attachments] + [user])
-        retries = 0
+        retries, began = 0, time.perf_counter()
         while True:
             start = time.perf_counter()
             try:
@@ -109,12 +109,12 @@ class LLM:
                     response_schema = None
                     self._schema_mode = "instruction"
                     continue
-                if code in RETRY_STATUS and retries < MAX_RETRIES:
-                    retries += 1
-                    print(f"  ! {label} HTTP {code} — {RETRY_WAIT_SEC}s 대기 후 재시도 {retries}/{MAX_RETRIES}")
-                    time.sleep(RETRY_WAIT_SEC)
-                    continue
-                raise
+                wait = _retry_wait(e, code, retries)
+                if wait is None or time.perf_counter() - began + wait > RETRY_WITHIN_SEC:
+                    raise
+                retries += 1
+                print(f"  ! {label} HTTP {code} — {wait:g}s 대기 후 재시도 {retries}/{MAX_RETRIES}")
+                time.sleep(wait)
 
     def _config(self, system: str, response_schema: dict | None):
         types = self._types
@@ -153,6 +153,37 @@ class LLM:
 def _output_tokens(usage: object) -> int:
     """돈을 내는 출력 토큰. 사고(thinking) 토큰은 답 토큰과 따로 오지만 출력 단가로 청구된다."""
     return (getattr(usage, "candidates_token_count", 0) or 0) + (getattr(usage, "thoughts_token_count", 0) or 0)
+
+
+def _retry_wait(exc: Exception, code: object, retries: int) -> float | None:
+    """다시 부르기 전에 기다릴 초. 다시 불러도 소용없으면 None.
+
+    하루 한도를 다 쓴 것은 몇 초 뒤에도 그대로이고, 다시 부른 것도 한도에 센다.
+    Google 이 기다릴 시간(`RetryInfo.retryDelay`)을 알려 주면 그만큼은 기다린다.
+    """
+    if code not in RETRY_STATUS or retries >= MAX_RETRIES:
+        return None
+    details = _error_details(exc)
+    if any("PerDay" in str(v.get("quotaId")) for d in details for v in d.get("violations") or []):
+        return None
+    asked = [_seconds(d.get("retryDelay")) for d in details]
+    return max([2.0 ** retries, *asked])
+
+
+def _error_details(exc: Exception) -> list[dict]:
+    """오류 본문의 `error.details[]`. 모양이 다르면 빈 목록이다 — 못 읽어도 기본 대기로 다시 부른다."""
+    body = getattr(exc, "details", None)
+    body = body.get("error", body) if isinstance(body, dict) else None
+    details = body.get("details") if isinstance(body, dict) else None
+    return [d for d in details if isinstance(d, dict)] if isinstance(details, list) else []
+
+
+def _seconds(value: object) -> float:
+    """`"37.5s"` → 37.5. 없거나 못 읽으면 0."""
+    try:
+        return float(str(value).removesuffix("s"))
+    except ValueError:
+        return 0.0
 
 
 def _rejects_schema(code: object, exc: Exception) -> bool:
