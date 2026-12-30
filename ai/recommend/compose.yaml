@@ -9,24 +9,14 @@
 # 붙는다(`ai-block-clock_ai-block-clock-network`). BACKEND_NETWORK 로 덮어쓸 수 있게
 # 해 두고, CI 배포 잡이 실제 이름을 찾아 넣는다. (ai-runtime 과 같은 방식)
 #
-# 운영과 로컬의 차이는 환경변수뿐이라 compose.prod.yaml 을 따로 두지 않는다.
-#   RECOMMEND_BIND     운영은 127.0.0.1 (백엔드만 부른다). 로컬 기본값은 0.0.0.0
-#   ABC_MODEL_DIR      운영은 /opt/abc/models. 로컬은 ./models
-#   ABC_INDEX_DIR      운영은 /opt/abc/index.  로컬은 ./index
-#   ABC_SERVICE_TOKEN  운영은 반드시 채운다. 비면 인증 검사를 건너뛴다
+# 개발용이다. 운영 구성은 infra/compose.yaml 에 있다.
+#   RECOMMEND_BIND     기본값 0.0.0.0
+#   ABC_MODEL_DIR      기본값 ./models
+#   ABC_INDEX_DIR      기본값 ./index
+#   ABC_SERVICE_TOKEN  비면 인증 검사를 건너뛴다
 #
-# ★ 모델 가중치는 이미지에 없다. 423MB 라 이미지에 구우면 모델을 바꿀 때마다
-#   전체를 다시 빌드·전송해야 한다. 호스트에 두고 볼륨으로 넣는다 (ai/.gitignore 규칙).
-#
-#   EC2 에 올리기
-#     로컬> tar -czf model.tar.gz -C ai/recommend/models abc-agent-retriever-v1
-#     로컬> scp -i <키> model.tar.gz ubuntu@j15a403.p.ssafy.io:~/
-#     EC2>  sudo mkdir -p /opt/abc/models /opt/abc/index
-#     EC2>  sudo tar -xzf ~/model.tar.gz -C /opt/abc/models
-#
-#   가중치를 안 넣으면 컨테이너가 **기동 단계에서 죽는다.** 의도한 동작이다.
-#   HF_HUB_OFFLINE=1 이라 사전학습 모델을 받으러 가지 못하기 때문인데,
-#   조용히 다른 모델로 도는 것보다 낫다 — 벡터 공간이 달라 추천이 미묘하게 어긋난다.
+# 이미지에는 사전학습 모델이 들어 있다. 튜닝한 가중치(models/abc-agent-retriever-v1)를
+# ABC_MODEL_DIR 에 두면 그 모델로 돈다. 모델이 바뀌면 벡터 공간이 달라 전체 재색인이 필요하다.
 #
 # 로컬에서 처음 띄울 때는 네트워크를 한 번 만들어 둔다.
 #   docker network create ai-block-clock_ai-block-clock-network

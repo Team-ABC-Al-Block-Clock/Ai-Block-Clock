@@ -1,6 +1,6 @@
 # AI Block Clock 인프라
 
-리전은 모두 서울(`ap-northeast-2`)이다. 서버와 네트워크는 Terraform으로 만든다.
+리전은 모두 서울(`ap-northeast-2`)이다. 서버와 네트워크는 Terraform으로 만들고, 서비스는 GitHub Actions의 **배포** 워크플로로 올린다.
 
 ```
 app.aiblockclock.kr → 고정 IP → 서버 t4g.medium (arm64, Amazon Linux 2023)
@@ -16,6 +16,10 @@ app.aiblockclock.kr → 고정 IP → 서버 t4g.medium (arm64, Amazon Linux 202
 | `terraform/bootstrap` | Terraform 상태를 담는 버킷. 처음 한 번만 적용한다 |
 | `terraform/live` | 서버, 네트워크, 권한, 저장소, 도메인, 예산 알림 |
 | `nginx/aiblockclock.conf` | 서버의 nginx 설정. 서버를 만들 때 한 번 복사된다 |
+| `compose.yaml` | 컨테이너 다섯 개의 운영 구성 |
+| `deploy-remote.sh` | 서버에서 도는 배포 스크립트. 실패하면 앞 버전으로 되돌린다 |
+| `backup.sh` | DB를 S3에 백업한다. 매일 새벽 4시와 배포 직전에 돈다 |
+| `../.github/workflows/deploy.yml` | 이미지와 화면을 만들어 서버로 보내는 워크플로 |
 
 계정 번호, 상태 파일, `terraform.tfvars`, `backend.hcl`, 비밀값은 저장소에 올리지 않는다.
 
@@ -73,3 +77,49 @@ terraform apply "live.tfplan"
 - **nginx**: 파일을 고쳐 머지해도 서버에는 반영되지 않는다. certbot이 서버 파일에 443 설정을 넣어 두 파일이 다르기 때문이다. SSH로 들어가 바뀐 부분을 직접 넣고 `sudo nginx -t && sudo systemctl reload nginx`를 실행한다.
 - **첫 부팅 스크립트**: 서버를 새로 만들 때만 쓰인다. 새로 만들려면 `terraform apply -replace="aws_instance.app"`. IP와 `/data`는 남고, SSH 호스트 키는 바뀐다.
 - **데이터 디스크와 백업 버킷**: 실수로 지우지 못하게 막아 두었다(`prevent_destroy`).
+
+## 4. 배포
+
+**처음 한 번** (서버를 만든 뒤)
+
+1. 저장소 Settings → Environments에서 `production`을 만들고, Deployment branches를 `main`만으로 정한다. 배포 역할이 이 환경만 믿으므로 이 설정이 곧 배포 권한이다.
+2. 그 환경에 Secrets 4개를 넣는다.
+
+| 이름 | 값 |
+| --- | --- |
+| `AWS_DEPLOY_ROLE_ARN` | `terraform output github_deploy_role_arn` |
+| `EC2_HOST` | `terraform output server_ip` |
+| `EC2_PRIVATE_KEY` | `~/.ssh/abc-ec2` 파일 내용 전체 |
+| `EC2_KNOWN_HOSTS` | `<서버 IP> ssh-ed25519 <서버 호스트 공개 키>` 한 줄. EC2 콘솔의 시스템 로그에 나온 지문과 맞는지 확인하고 넣는다 |
+
+3. Parameter Store에 `LLM_API_KEY`를 넣는다(2장).
+
+**배포와 되돌리기**: Actions → 배포 → Run workflow. 커밋을 비우면 `main`의 최신 커밋을 올리고, 예전 커밋 SHA를 적으면 그 버전으로 되돌린다. 서버가 한 대라 바꾸는 동안 잠깐 접속이 끊긴다.
+
+- 다섯 컨테이너가 모두 정상이 되어야 끝난다. 아니면 서버가 앞 버전으로 되돌리고 워크플로가 실패로 끝난다.
+- 설정값만 바꿨을 때도 같은 워크플로를 다시 실행한다.
+- 되돌려도 DB는 되돌아가지 않는다. DB 구조가 바뀐 배포를 되돌릴 때는 배포 직전 백업을 쓸지 먼저 정한다.
+- 첫 배포가 잘 끝나면 `deploy.yml`에 `push: branches: [main]`을 더해 머지할 때마다 배포되게 한다.
+
+로그는 CloudWatch의 `/aiblockclock/app`(14일)이나 서버의 `docker logs aiblockclock-backend-1`에서, 배포 기록은 `/opt/aiblockclock/deploy-history.log`에서 본다.
+
+## 5. DB 백업과 되살리기
+
+백업은 `s3://<백업 버킷>/mysql/`에 30일 동안 남는다. 버킷 이름은 `terraform output backup_bucket`으로 본다. 업로드한 파일과 실행 결과(`/data/files`, `/data/results`)는 백업에 들어 있지 않다.
+
+```bash
+systemctl list-timers aiblockclock-backup.timer    # 다음 백업 시각
+journalctl -u aiblockclock-backup.service -n 5     # 마지막 백업 결과
+```
+
+되살리기는 서버에서 한다. 지금 DB의 내용은 지워지므로, 먼저 `sudo systemctl start aiblockclock-backup.service`로 지금 상태를 한 번 더 백업한다.
+
+```bash
+aws s3 ls s3://<백업 버킷>/mysql/
+aws s3 cp s3://<백업 버킷>/mysql/<파일> /tmp/restore.sql.gz
+docker stop aiblockclock-backend-1 aiblockclock-ai-runtime-1
+docker exec aiblockclock-mysql-1 sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "DROP DATABASE ai_block_clock"'
+gunzip -c /tmp/restore.sql.gz | docker exec -i aiblockclock-mysql-1 sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'
+docker start aiblockclock-backend-1 aiblockclock-ai-runtime-1
+rm /tmp/restore.sql.gz
+```
