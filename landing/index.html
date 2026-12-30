@@ -1,0 +1,199 @@
+<!doctype html>
+<!-- 이 페이지를 고치면 en/index.html 도 함께 고친다. -->
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Block Clock - AI 에이전트를 블록처럼 이어 쓰는 서비스</title>
+    <meta
+      name="description"
+      content="AI Block Clock은 만드는 사람이 올린 AI 에이전트를 블록처럼 이어 실행하는 서비스입니다. 하고 싶은 일을 문장으로 적으면 맞는 에이전트를 추천하고, 캔버스에서 이어 실행하면 결과를 PDF로 받습니다."
+    />
+    <link rel="canonical" href="https://aiblockclock.kr/" />
+    <link rel="alternate" hreflang="ko" href="https://aiblockclock.kr/" />
+    <link rel="alternate" hreflang="en" href="https://aiblockclock.kr/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://aiblockclock.kr/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AI Block Clock" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:title" content="AI Block Clock - AI 에이전트를 블록처럼 이어 쓰는 서비스" />
+    <meta
+      property="og:description"
+      content="AI Block Clock은 만드는 사람이 올린 AI 에이전트를 블록처럼 이어 실행하는 서비스입니다. 하고 싶은 일을 문장으로 적으면 맞는 에이전트를 추천하고, 캔버스에서 이어 실행하면 결과를 PDF로 받습니다."
+    />
+    <meta property="og:url" content="https://aiblockclock.kr/" />
+    <meta property="og:image" content="https://aiblockclock.kr/img/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#1d1430" />
+    <link rel="icon" href="./favicon.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="preload" href="./fonts/abc-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./site.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="./"><img src="./logo.png" alt="" width="34" height="34" />AI Block Clock</a>
+        <nav aria-label="페이지 안 이동">
+          <a href="#how">사용 방법</a>
+          <a href="#features">주요 기능</a>
+          <a href="#screens">실제 화면</a>
+          <a href="#people">만드는 사람</a>
+          <a href="#contact">문의</a>
+        </nav>
+        <a class="lang" href="./en/" hreflang="en" lang="en">English</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>AI 에이전트를 이어<br />일 하나를 끝냅니다</h1>
+        <p>
+          AI Block Clock(ABC)은 만드는 사람이 올린 AI 에이전트를 블록처럼 이어 실행하는 서비스입니다. 하고 싶은
+          일을 문장으로 적으면 맞는 에이전트를 추천하고, 캔버스에서 이어 실행하면 결과를 PDF로 받습니다.
+        </p>
+        <p class="state">지금은 공개를 준비하고 있습니다.</p>
+        <div class="go">
+          <a class="btn" href="#how">사용 방법 보기</a>
+          <a class="btn line" href="#contact">문의하기</a>
+        </div>
+        <picture class="shot">
+          <source media="(max-width: 700px)" srcset="./img/canvas-m.webp" width="725" height="382" />
+          <img
+            src="./img/canvas.webp"
+            width="1600"
+            height="1000"
+            alt="캔버스 화면. 시작과 종료 사이에 브랜딩 전략, SNS 캠페인 기획, 광고 카피, 통합 실행안 에이전트가 선으로 이어져 있다"
+          />
+        </picture>
+      </section>
+
+      <section class="band" id="how">
+        <div class="wrap">
+          <h2>쓰는 사람도, 만드는 사람도 세 단계</h2>
+          <p class="lead">필요한 에이전트를 골라 바로 쓰거나, 내가 잘하는 일을 에이전트로 만들어 올립니다.</p>
+          <div class="ways">
+            <div>
+              <h3>쓰는 사람</h3>
+              <ol>
+                <li>
+                  <strong>하고 싶은 일을 적습니다</strong>
+                  <p>“도시락 브랜드의 SNS 캠페인을 만들고 싶어”처럼 평소 말로 적습니다.</p>
+                </li>
+                <li>
+                  <strong>추천받은 에이전트를 잇습니다</strong>
+                  <p>고른 순서대로 캔버스에 이어집니다. 다른 에이전트를 더 놓을 수도 있습니다.</p>
+                </li>
+                <li>
+                  <strong>비용을 보고 실행합니다</strong>
+                  <p>단계별 예상 비용을 먼저 확인하고, 끝나면 결과를 PDF나 JSON으로 받습니다.</p>
+                </li>
+              </ol>
+            </div>
+            <div>
+              <h3>만드는 사람</h3>
+              <ol>
+                <li>
+                  <strong>노드를 만듭니다</strong>
+                  <p>노드는 AI가 맡는 작업 하나입니다. 시킬 일과 AI 모델, 출력 형식을 정합니다. 코드는 쓰지 않습니다.</p>
+                </li>
+                <li>
+                  <strong>이어서 실행해 봅니다</strong>
+                  <p>캔버스에서 노드를 잇고, 끝까지 잘 도는지 직접 실행해 확인합니다.</p>
+                </li>
+                <li>
+                  <strong>에이전트로 올립니다</strong>
+                  <p>이름과 설명, 입력 예시를 적어 등록합니다. 올린 에이전트는 다른 사람의 추천 결과에 나옵니다.</p>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band deep" id="features">
+        <div class="wrap">
+          <h2>코드 없이 만들고, 말로 찾습니다</h2>
+          <div class="feats">
+            <article>
+              <div class="shot"><img src="./img/f-node.webp" width="594" height="742" loading="lazy" alt="노드 정보 화면. 이름, 입력 파일, AI 모델, 출력 형식, 프롬프트를 적는 칸" /></div>
+              <h3>노드 이어 만들기</h3>
+              <p>노드마다 다른 AI 모델을 고릅니다. 앞 노드의 결과는 다음 노드로 넘어갑니다.</p>
+            </article>
+            <article>
+              <div class="shot"><img src="./img/f-branch.webp" width="450" height="563" loading="lazy" alt="조건 분기 노드에서 차별화 전략과 대중 공략 전략으로 선이 갈라지는 캔버스" /></div>
+              <h3>조건 분기</h3>
+              <p>앞 결과의 값을 보고 다음 길을 고릅니다. 가지 않은 길은 실행하지 않습니다.</p>
+            </article>
+            <article>
+              <div class="shot"><img src="./img/f-search.webp" width="594" height="742" loading="lazy" alt="추천 결과 화면. 에이전트 카드 여섯 개 가운데 세 개를 골랐다" /></div>
+              <h3>말로 찾는 추천</h3>
+              <p>단어가 똑같지 않아도 적은 문장의 뜻과 가까운 에이전트를 찾습니다.</p>
+            </article>
+            <article>
+              <div class="shot"><img src="./img/f-pdf.webp" width="700" height="875" loading="lazy" alt="실행 결과로 받은 PDF. 도시락 브랜드 SNS 캠페인의 요약과 주차별 실행, 점검 항목" /></div>
+              <h3>PDF 결과</h3>
+              <p>마지막 에이전트의 답을 제목과 목록이 있는 문서로 정리해 줍니다.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="screens">
+        <div class="wrap">
+          <h2>문장 하나가 실행안이 되기까지</h2>
+          <p class="lead">도시락 브랜드의 SNS 캠페인을 맡긴 실제 서비스 화면입니다. 사진을 누르면 크게 볼 수 있습니다.</p>
+          <div class="story">
+            <figure>
+              <a class="shot" href="./img/home.webp"><picture><source media="(max-width: 700px)" srcset="./img/home-m.webp" width="800" height="600" /><img src="./img/home.webp" width="1600" height="1000" loading="lazy" alt="홈 화면. 입력창에 저염 집밥 도시락 브랜드의 SNS 캠페인을 만들고 싶다고 적혀 있다" /></picture></a>
+              <figcaption><b>적기</b>홈에서 하고 싶은 일을 한 문장으로 적습니다.</figcaption>
+            </figure>
+            <figure>
+              <a class="shot" href="./img/recommend.webp"><picture><source media="(max-width: 700px)" srcset="./img/recommend-m.webp" width="800" height="599" /><img src="./img/recommend.webp" width="1600" height="1000" loading="lazy" alt="추천 화면. 오른쪽에서 고른 에이전트 세 개가 왼쪽 캔버스에 순서대로 놓였다" /></picture></a>
+              <figcaption><b>고르기</b>추천받은 에이전트를 고르면 순서대로 캔버스에 놓입니다.</figcaption>
+            </figure>
+            <figure>
+              <a class="shot" href="./img/estimate.webp"><picture><source media="(max-width: 700px)" srcset="./img/estimate-m.webp" width="608" height="457" /><img src="./img/estimate.webp" width="1600" height="1000" loading="lazy" alt="실행 준비 화면. 요청을 적는 칸과 실행 예상 비용, 단계별 비용" /></picture></a>
+              <figcaption><b>확인하기</b>요청을 적고 예상 비용을 본 뒤 실행합니다.</figcaption>
+            </figure>
+            <figure>
+              <a class="shot" href="./img/done.webp"><picture><source media="(max-width: 700px)" srcset="./img/done-m.webp" width="608" height="457" /><img src="./img/done.webp" width="1600" height="1000" loading="lazy" alt="실행 완료 화면. 결과를 PDF나 JSON으로 받는 버튼과 출력 결과" /></picture></a>
+              <figcaption><b>받기</b>결과를 화면에서 읽고 PDF나 JSON으로 받습니다.</figcaption>
+            </figure>
+          </div>
+          <p class="note">시연용 자료로 찍은 화면입니다. 브랜드와 금액, 에이전트를 만든 사람은 지어낸 것이고, 결과 글은 AI 모델이 쓴 것입니다.</p>
+        </div>
+      </section>
+
+      <section class="band people" id="people">
+        <div class="wrap">
+          <h2>만드는 사람</h2>
+          <div>
+            <p class="name">김정윤</p>
+            <p class="role">Founder / AI Engineer</p>
+            <p class="lead">
+              AI Block Clock은 2026년 8월에 여러 사람이 팀을 이뤄 개발을 시작했습니다. 지금은 김정윤이 서울에서 이어서
+              개발하며 공개를 준비하고 있습니다.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band contact" id="contact">
+        <h2>궁금한 점을 알려 주세요</h2>
+        <p class="lead">서비스와 협업에 대한 문의를 메일로 받습니다.</p>
+        <p class="mail"><a href="mailto:support@aiblockclock.kr">support@aiblockclock.kr</a></p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>© 2026 AI Block Clock</span>
+        <a href="./privacy.html">개인정보 안내</a>
+      </div>
+    </footer>
+  </body>
+</html>
