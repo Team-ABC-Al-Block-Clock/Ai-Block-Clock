@@ -1,0 +1,10 @@
+# Terraform 이 내려받은 것과 상태. 상태에는 자원 정보가 그대로 들어 있어 올리지 않는다
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# 계정마다 다른 값
+terraform/backend.hcl
+*.tfvars
