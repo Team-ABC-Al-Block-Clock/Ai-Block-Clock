@@ -1,28 +1,14 @@
 # AI Runtime 테스트
 #
-# ai/** 가 바뀐 PR 과 main 에서 돈다. LLM 은 부르지 않는다(--mock). 그래서 API 키도 비밀값도 필요 없다.
-# 배포는 하지 않는다.
+# ai/** 가 바뀐 PR 과 main 에서 test.yml 이 부른다. LLM 은 부르지 않는다(--mock).
+# 그래서 API 키도 비밀값도 필요 없다. 배포는 하지 않는다.
 name: AI 테스트
 
 on:
-  pull_request:
-    paths:
-      - 'ai/**'
-      - '.github/workflows/ai-test.yml'
-  push:
-    branches:
-      - main
-    paths:
-      - 'ai/**'
-      - '.github/workflows/ai-test.yml'
+  workflow_call:
 
 permissions:
   contents: read
-
-# 같은 PR 에 새 커밋이 올라오면 앞의 실행은 멈춘다. main 은 커밋마다 끝까지 돌린다.
-concurrency:
-  group: ai-test-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
 
 jobs:
   runtime:
