@@ -1,5 +1,5 @@
 # GitHub Actions 배포 역할 (OIDC, 액세스 키 없음).
-# - 신뢰: 이 레포의 main 브랜치에서 실행된 워크플로만. 수동 실행(되돌리기)도 main에서 돌면 같은 조건이다.
+# - 신뢰: 이 레포의 production 환경에서 도는 작업만. GitHub에서 그 환경을 main에서만 쓸 수 있게 해 둔다(infra/README.md).
 # - 권한: 우리 저장소 3개에 이미지를 올리는 것뿐이다. 서버에 명령을 보내는 것은 AWS 권한이 아니라 SSH 키로 한다.
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -25,14 +25,14 @@ data "aws_iam_policy_document" "github_deploy_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["${local.github_oidc_subject_prefix}:ref:refs/heads/main"]
+      values   = ["${local.github_oidc_subject_prefix}:environment:production"]
     }
   }
 }
 
 resource "aws_iam_role" "github_deploy" {
   name                 = "aiblockclock-github-deploy"
-  description          = "GitHub Actions image push from Team-ABC-Al-Block-Clock/Ai-Block-Clock main"
+  description          = "GitHub Actions image push from Team-ABC-Al-Block-Clock/Ai-Block-Clock production"
   assume_role_policy   = data.aws_iam_policy_document.github_deploy_assume.json
   max_session_duration = 3600
 }
